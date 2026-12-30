@@ -1,0 +1,9 @@
+{
+  "name": "Dodge Blocks",
+  "short_name": "DodgeBlocks",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#090d16",
+  "theme_color": "#0c1220",
+  "orientation": "portrait"
+} 

@@ -1,42 +1,98 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Dodge Blocks</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Dodge Blocks Stages</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#0c1220" />
   <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     body {
-      margin: 0;
-      background: #0f172a;
-      color: #f8fafc;
-      font-family: system-ui, sans-serif;
+      min-height: 100dvh;
+      display: grid;
+      place-items: center;
+      background: radial-gradient(circle at top, #182238, #090d16);
+      color: #e8eefc;
+      font-family: system-ui, -apple-system, sans-serif;
+      padding: 10px;
+      touch-action: manipulation;
+    }
+    .wrap {
+      width: 100%;
+      max-width: 480px;
       display: flex;
       flex-direction: column;
+      gap: 8px;
       align-items: center;
-      justify-content: center;
-      min-height: 100vh;
-      gap: 12px;
+    }
+    .hud {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 12px;
+      padding: 9px 12px;
+      font-size: 13px;
     }
     canvas {
-      background: #1e293b;
-      border: 2px solid #38bdf8;
-      border-radius: 10px;
+      width: 100%;
+      aspect-ratio: 3 / 4;
+      max-height: 62dvh;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: #0c1220;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55);
+      touch-action: none;
     }
-    button {
-      padding: 8px 18px;
-      border: 0;
-      border-radius: 8px;
-      background: #38bdf8;
-      color: #0f172a;
-      font-weight: bold;
+    .controls {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      user-select: none;
+      touch-action: none;
+    }
+    .btn {
+      padding: 14px 8px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 700;
       cursor: pointer;
+      touch-action: none;
     }
+    .btn:active, .btn.active {
+      background: rgba(56, 189, 248, 0.35);
+      border-color: #38bdf8;
+    }
+    .btn.fire { background: rgba(239, 68, 68, 0.22); border-color: rgba(248, 113, 113, 0.5); }
+    .btn.dash { background: rgba(34, 197, 94, 0.2); border-color: rgba(74, 222, 128, 0.5); }
+    .hint { font-size: 11px; opacity: 0.75; text-align: center; }
   </style>
 </head>
 <body>
-  <div>النقاط: <span id="score">0</span></div>
-  <canvas id="game" width="420" height="560"></canvas>
-  <button id="restart" hidden>إعادة اللعب</button>
+  <div class="wrap">
+    <div class="hud">
+      <div>الدور: <strong id="stage">1</strong> (<span id="stageName">إحماء</span>)</div>
+      <div>النقاط: <strong id="score">0</strong> | الأعلى: <strong id="best">0</strong></div>
+      <div>القلوب: <strong id="lives">♥♥♥</strong> | طاقة: <strong id="ammo">100%</strong></div>
+    </div>
+    <canvas id="game" width="480" height="640"></canvas>
+    <div class="controls" aria-label="أزرار التحكم">
+      <button id="btnLeft" class="btn" type="button">←</button>
+      <button id="btnRight" class="btn" type="button">→</button>
+      <button id="btnFire" class="btn fire" type="button">ليزر</button>
+      <button id="btnDash" class="btn dash" type="button">داش</button>
+    </div>
+    <div class="hint">موبايل: أزرار اللمس | كمبيوتر: ← → أو A/D، ليزر Space، داش Shift، إيقاف P، صوت M، إعادة R</div>
+  </div>
   <script src="game.js"></script>
 </body>
-</html>
+</html> 
