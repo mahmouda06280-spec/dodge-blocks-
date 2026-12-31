@@ -18,7 +18,7 @@
   const overlayMsg = document.getElementById("overlay-msg");
   const startBtn = document.getElementById("start-btn");
 
-  const BEST_KEY = "dodge_blocks_neon_best_v5";
+  const BEST_KEY = "dodge_blocks_neon_best_v6";
 
   let bestScore = Number(localStorage.getItem(BEST_KEY) || 0);
   bestEl.textContent = String(bestScore);
@@ -91,15 +91,16 @@
     x: 400,
     y: 450,
     r: 14,
-    baseSpeed: 380,
+    baseSpeed: 410,
     invulnTimer: 0
   };
 
   let playerLaser = {
     active: false,
     timer: 0,
-    duration: 0.22,
-    width: 14
+    duration: 0.24,
+    width: 14,
+    cost: 10 // استهلاك طاقة قليل جداً لكل طلقة
   };
 
   function resizeCanvas() {
@@ -127,8 +128,8 @@
   let lasers = [];
   let particles = [];
 
-  let floorScore = 0; // يبدأ من 0 في كل دور
-  let totalScore = 0; // الإجمالي للنتيجة القياسية
+  let floorScore = 0;
+  let totalScore = 0;
   let floor = 1;
   let lives = 3;
   let energy = 100;
@@ -146,11 +147,15 @@
     return currentFloor * 1000;
   }
 
-  // قفزة واضحة من الدور الثاني، ثم تصاعد لا نهائي
+  // زيادة سرعة واضحة ومستمرة مع كل دور
   function getSpeedMultiplier(f) {
     if (f <= 1) return 1.0;
-    if (f === 2) return 1.65;
-    return 1.65 + (f - 2) * 0.18;
+    if (f === 2) return 2.2;
+    return 2.2 + (f - 2) * 0.35;
+  }
+
+  function getLaserInterval(f) {
+    return Math.max(25, 60 - (f - 1) * 5); // كل دقيقة تقريباً (60 ثانية)
   }
 
   function syncHud() {
@@ -183,9 +188,9 @@
 
   function firePlayerLaser() {
     if (!running || paused) return;
-    if (playerLaser.active || energy < 35) return;
+    if (playerLaser.active || energy < playerLaser.cost) return;
 
-    energy = Math.max(0, energy - 35);
+    energy = Math.max(0, energy - playerLaser.cost);
     playerLaser.active = true;
     playerLaser.timer = playerLaser.duration;
     sfx.playerShot();
@@ -210,8 +215,8 @@
     floor = 1;
     lives = 3;
     energy = 100;
-    beamTimer = 0.4;
-    laserTimer = 1.1;
+    beamTimer = 0.35;
+    laserTimer = getLaserInterval(1);
     bannerTimer = 0;
     shakeTimer = 0;
     paused = false;
@@ -245,7 +250,7 @@
   function damagePlayer(x, y) {
     if (player.invulnTimer > 0 || !running) return;
     lives -= 1;
-    energy = Math.max(0, energy - 25);
+    energy = Math.max(0, energy - 10);
     player.invulnTimer = 1.25;
     shakeTimer = 0.25;
     sfx.hit();
@@ -262,7 +267,7 @@
     const w = 16 + Math.random() * 14;
     const h = 42 + Math.random() * 40;
     const x = 18 + Math.random() * Math.max(40, viewW - 36 - w);
-    const speed = (125 + Math.random() * 75) * mult;
+    const speed = (145 + Math.random() * 85) * mult;
 
     const palette = floor >= 2
       ? ["#ff4d6d", "#ff8fa3", "#c084fc"]
@@ -290,7 +295,7 @@
         w: viewW,
         h,
         state: "warn",
-        timer: 0.75,
+        timer: 0.85,
         activeDuration: 0.45,
         dealtDamage: false
       });
@@ -304,7 +309,7 @@
         w,
         h: viewH,
         state: "warn",
-        timer: floor >= 2 ? 0.7 : 0.9,
+        timer: 0.9,
         activeDuration: 0.5,
         dealtDamage: false
       });
@@ -326,15 +331,14 @@
     const mult = getSpeedMultiplier(floor);
 
     for (const s of stars) {
-      s.y += s.speed * mult * dt * 0.5;
+      s.y += s.speed * mult * dt * 0.6;
       if (s.y > 1) {
         s.y = 0;
         s.x = Math.random();
       }
     }
 
-    // زيادة نقاط الدور والرجوع للصفر عند إتمام هدف الدور
-    const scoreRate = 55 + Math.min(95, (floor - 1) * 18);
+    const scoreRate = 55 + Math.min(110, (floor - 1) * 20);
     const deltaScore = dt * scoreRate;
     floorScore += deltaScore;
     totalScore += deltaScore;
@@ -353,7 +357,7 @@
     if (input.left) dir -= 1;
     if (input.right) dir += 1;
 
-    const speed = player.baseSpeed * Math.min(1.65, 1 + (mult - 1) * 0.35);
+    const speed = player.baseSpeed * Math.min(1.9, 1 + (mult - 1) * 0.35);
     player.x += dir * speed * dt;
     player.x = Math.max(player.r + 10, Math.min(viewW - player.r - 10, player.x));
 
@@ -361,9 +365,9 @@
     if (shakeTimer > 0) shakeTimer = Math.max(0, shakeTimer - dt);
     if (bannerTimer > 0) bannerTimer = Math.max(0, bannerTimer - dt);
 
-    energy = Math.min(100, energy + dt * (dir !== 0 ? 14 : 9));
+    // شحن سريع للطاقة حتى لا تقل بسرعة
+    energy = Math.min(100, energy + dt * (dir !== 0 ? 22 : 16));
 
-    // تحديث ليزر الكورة وتدمير الكتل
     if (playerLaser.active) {
       playerLaser.timer -= dt;
       const lx = player.x - playerLaser.width / 2;
@@ -388,13 +392,14 @@
     beamTimer -= dt;
     if (beamTimer <= 0) {
       spawnBeam();
-      beamTimer = Math.max(0.24, 0.85 / Math.sqrt(mult));
+      beamTimer = Math.max(0.18, 0.72 / Math.sqrt(mult));
     }
 
+    // ليزر البيئة يظهر كل دقيقة تقريباً
     laserTimer -= dt;
     if (laserTimer <= 0) {
       spawnLaserLane();
-      laserTimer = floor >= 2 ? Math.max(0.95, 1.85 / Math.sqrt(mult)) : 2.3;
+      laserTimer = getLaserInterval(floor);
     }
 
     for (let i = beams.length - 1; i >= 0; i--) {
@@ -502,7 +507,6 @@
       ctx.restore();
     }
 
-    // ليزر الكورة (اللاعب)
     if (playerLaser.active) {
       ctx.save();
       const lx = player.x - playerLaser.width / 2;
