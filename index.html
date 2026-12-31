@@ -91,7 +91,8 @@
       transition: width 0.12s linear;
     }
 
-    #sound-btn {
+    #sound-btn,
+    .music-btn {
       border: 1px solid rgba(125, 211, 252, 0.35);
       background: rgba(56, 189, 248, 0.16);
       color: #e0f2fe;
@@ -102,8 +103,25 @@
       cursor: pointer;
     }
 
-    #sound-btn:active {
+    #sound-btn:active,
+    .music-btn:active {
       transform: scale(0.96);
+    }
+
+    .music-bar {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    #track-name {
+      max-width: 150px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-size: 12px;
+      color: #bae6fd;
     }
 
     #stage-wrap {
@@ -254,6 +272,13 @@
           <span class="energy-bar"><span id="energy-fill" class="energy-fill"></span></span>
           <span id="energy-text">100%</span>
         </div>
+        <div class="music-bar">
+          <label class="music-btn" for="local-audio">🎵 أغاني</label>
+          <input id="local-audio" type="file" accept="audio/*" multiple hidden />
+          <button id="music-toggle" class="music-btn" type="button">⏯</button>
+          <button id="music-next" class="music-btn" type="button">⏭</button>
+          <span id="track-name">لا توجد أغنية</span>
+        </div>
         <button id="sound-btn" type="button">🔊 الصوت: يعمل</button>
       </div>
     </div>
@@ -288,6 +313,72 @@
       btnLaser.addEventListener("pointerleave", releaseLaser);
       btnLaser.addEventListener("pointercancel", releaseLaser);
     }
+
+    // مشغل أغاني محلي من الجهاز (بدون رفع على GitHub)
+    const audioInput = document.getElementById("local-audio");
+    const musicToggle = document.getElementById("music-toggle");
+    const musicNext = document.getElementById("music-next");
+    const trackNameEl = document.getElementById("track-name");
+    const soundBtn = document.getElementById("sound-btn");
+
+    const bgm = new Audio();
+    bgm.volume = 0.35;
+    let tracks = [];
+    let currentIdx = 0;
+    let currentUrl = "";
+
+    function isMutedByHud() {
+      return soundBtn && soundBtn.textContent.includes("متوقف");
+    }
+
+    function playCurrentTrack() {
+      if (!tracks.length) return;
+      if (currentUrl) URL.revokeObjectURL(currentUrl);
+      const file = tracks[currentIdx];
+      currentUrl = URL.createObjectURL(file);
+      bgm.src = currentUrl;
+      trackNameEl.textContent = file.name.replace(/\.[^/.]+$/, "");
+      if (!isMutedByHud()) {
+        bgm.play().catch(() => {});
+      }
+    }
+
+    audioInput?.addEventListener("change", (e) => {
+      tracks = Array.from(e.target.files || []);
+      currentIdx = 0;
+      if (tracks.length) playCurrentTrack();
+    });
+
+    musicToggle?.addEventListener("click", () => {
+      if (!tracks.length) return;
+      if (bgm.paused) {
+        if (!isMutedByHud()) bgm.play().catch(() => {});
+      } else {
+        bgm.pause();
+      }
+    });
+
+    musicNext?.addEventListener("click", () => {
+      if (!tracks.length) return;
+      currentIdx = (currentIdx + 1) % tracks.length;
+      playCurrentTrack();
+    });
+
+    bgm.addEventListener("ended", () => {
+      if (!tracks.length) return;
+      currentIdx = (currentIdx + 1) % tracks.length;
+      playCurrentTrack();
+    });
+
+    soundBtn?.addEventListener("click", () => {
+      setTimeout(() => {
+        if (isMutedByHud()) {
+          bgm.pause();
+        } else if (tracks.length && bgm.paused) {
+          bgm.play().catch(() => {});
+        }
+      }, 0);
+    });
 
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {
