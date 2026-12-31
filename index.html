@@ -319,16 +319,18 @@
     const musicToggle = document.getElementById("music-toggle");
     const musicNext = document.getElementById("music-next");
     const trackNameEl = document.getElementById("track-name");
-    const soundBtn = document.getElementById("sound-btn");
 
     const bgm = new Audio();
     bgm.volume = 0.35;
     let tracks = [];
     let currentIdx = 0;
     let currentUrl = "";
+    let wasPlaying = false;
 
     function isMutedByHud() {
-      return soundBtn && soundBtn.textContent.includes("متوقف");
+      return typeof window.__dodgeIsSoundEnabled === "function"
+        ? !window.__dodgeIsSoundEnabled()
+        : false;
     }
 
     function playCurrentTrack() {
@@ -338,10 +340,29 @@
       currentUrl = URL.createObjectURL(file);
       bgm.src = currentUrl;
       trackNameEl.textContent = file.name.replace(/\.[^/.]+$/, "");
+      wasPlaying = true;
       if (!isMutedByHud()) {
         bgm.play().catch(() => {});
       }
     }
+
+    window.__dodgeMusic = {
+      get hasTracks() {
+        return tracks.length > 0;
+      },
+      get wasPlaying() {
+        return wasPlaying;
+      },
+      pause(keepResumeFlag = false) {
+        if (!keepResumeFlag) wasPlaying = false;
+        bgm.pause();
+      },
+      resume() {
+        if (!tracks.length || isMutedByHud()) return;
+        wasPlaying = true;
+        bgm.play().catch(() => {});
+      }
+    };
 
     audioInput?.addEventListener("change", (e) => {
       tracks = Array.from(e.target.files || []);
@@ -352,8 +373,12 @@
     musicToggle?.addEventListener("click", () => {
       if (!tracks.length) return;
       if (bgm.paused) {
-        if (!isMutedByHud()) bgm.play().catch(() => {});
+        if (!isMutedByHud()) {
+          wasPlaying = true;
+          bgm.play().catch(() => {});
+        }
       } else {
+        wasPlaying = false;
         bgm.pause();
       }
     });
@@ -368,16 +393,6 @@
       if (!tracks.length) return;
       currentIdx = (currentIdx + 1) % tracks.length;
       playCurrentTrack();
-    });
-
-    soundBtn?.addEventListener("click", () => {
-      setTimeout(() => {
-        if (isMutedByHud()) {
-          bgm.pause();
-        } else if (tracks.length && bgm.paused) {
-          bgm.play().catch(() => {});
-        }
-      }, 0);
     });
 
     if ("serviceWorker" in navigator) {
