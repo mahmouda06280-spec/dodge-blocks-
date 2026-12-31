@@ -1,12 +1,12 @@
 {
   "name": "DodgeBlocks",
   "short_name": "DodgeBlocks",
-  "description": "Arcade dodge blocks game built for fast web and Android play.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#0b1020",
-  "theme_color": "#0b1020",
+  "orientation": "portrait",
+  "background_color": "#070b19",
+  "theme_color": "#070b19",
   "icons": [
     {
       "src": "./icon-192.png",
