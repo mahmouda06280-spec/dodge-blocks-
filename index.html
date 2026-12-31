@@ -1,98 +1,279 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Dodge Blocks Stages</title>
-  <link rel="manifest" href="manifest.json" />
-  <meta name="theme-color" content="#0c1220" />
+  <meta name="theme-color" content="#070b19" />
+  <meta name="description" content="DodgeBlocks arcade game with neon lasers, infinite floors, and synthesized sound." />
+  <title>DodgeBlocks</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-    body {
-      min-height: 100dvh;
-      display: grid;
-      place-items: center;
-      background: radial-gradient(circle at top, #182238, #090d16);
-      color: #e8eefc;
-      font-family: system-ui, -apple-system, sans-serif;
-      padding: 10px;
-      touch-action: manipulation;
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
     }
-    .wrap {
+
+    html, body {
+      margin: 0;
+      padding: 0;
       width: 100%;
-      max-width: 480px;
+      height: 100dvh;
+      background: radial-gradient(circle at top, #131d3a 0%, #070b19 65%, #04060f 100%);
+      color: #f8fafc;
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif;
+      overflow: hidden;
+      touch-action: none;
+    }
+
+    #app {
+      width: 100%;
+      height: 100dvh;
       display: flex;
       flex-direction: column;
-      gap: 8px;
-      align-items: center;
+      padding: 10px;
+      gap: 10px;
     }
-    .hud {
-      width: 100%;
+
+    #hud {
       display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
       flex-wrap: wrap;
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      border-radius: 12px;
-      padding: 9px 12px;
-      font-size: 13px;
-    }
-    canvas {
-      width: 100%;
-      aspect-ratio: 3 / 4;
-      max-height: 62dvh;
-      border-radius: 14px;
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      background: #0c1220;
-      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55);
-      touch-action: none;
-    }
-    .controls {
-      width: 100%;
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
+      align-items: center;
+      justify-content: space-between;
       gap: 8px;
-      user-select: none;
-      touch-action: none;
+      background: rgba(10, 16, 34, 0.78);
+      border: 1px solid rgba(125, 211, 252, 0.2);
+      backdrop-filter: blur(8px);
+      border-radius: 14px;
+      padding: 8px 14px;
+      font-size: 14px;
+      font-weight: 700;
+      z-index: 10;
     }
-    .btn {
-      padding: 14px 8px;
-      border-radius: 12px;
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      background: rgba(255, 255, 255, 0.08);
-      color: #fff;
-      font-size: 15px;
+
+    .hud-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .hud-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .hearts {
+      color: #fb7185;
+      letter-spacing: 1px;
+    }
+
+    .energy-bar {
+      width: 72px;
+      height: 9px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      overflow: hidden;
+      display: inline-block;
+      vertical-align: middle;
+    }
+
+    .energy-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #38bdf8, #34d399);
+      transition: width 0.12s linear;
+    }
+
+    #sound-btn {
+      border: 1px solid rgba(125, 211, 252, 0.35);
+      background: rgba(56, 189, 248, 0.16);
+      color: #e0f2fe;
+      border-radius: 10px;
+      padding: 6px 12px;
+      font-size: 13px;
       font-weight: 700;
       cursor: pointer;
-      touch-action: none;
     }
-    .btn:active, .btn.active {
-      background: rgba(56, 189, 248, 0.35);
-      border-color: #38bdf8;
+
+    #sound-btn:active {
+      transform: scale(0.96);
     }
-    .btn.fire { background: rgba(239, 68, 68, 0.22); border-color: rgba(248, 113, 113, 0.5); }
-    .btn.dash { background: rgba(34, 197, 94, 0.2); border-color: rgba(74, 222, 128, 0.5); }
-    .hint { font-size: 11px; opacity: 0.75; text-align: center; }
+
+    #stage-wrap {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    #game {
+      width: 100%;
+      height: 100%;
+      max-width: 960px;
+      border-radius: 18px;
+      border: 1px solid rgba(125, 211, 252, 0.25);
+      box-shadow: 0 0 40px rgba(56, 189, 248, 0.14), inset 0 0 30px rgba(2, 6, 23, 0.65);
+      background: #070c1c;
+      display: block;
+    }
+
+    .side-controls {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      height: 100%;
+      justify-content: center;
+    }
+
+    .ctrl-btn {
+      width: 72px;
+      flex: 1;
+      max-height: 220px;
+      border: 1px solid rgba(125, 211, 252, 0.3);
+      border-radius: 18px;
+      font-size: 26px;
+      font-weight: 800;
+      color: #f8fafc;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+      transition: transform 0.08s ease, filter 0.12s ease;
+    }
+
+    #btn-left {
+      background: linear-gradient(180deg, rgba(16, 185, 129, 0.45), rgba(5, 150, 105, 0.72));
+    }
+
+    #btn-right {
+      background: linear-gradient(180deg, rgba(244, 114, 182, 0.45), rgba(219, 39, 119, 0.72));
+    }
+
+    .ctrl-btn:active,
+    .ctrl-btn.active {
+      transform: scale(0.95);
+      filter: brightness(1.25);
+    }
+
+    #overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 8, 20, 0.82);
+      backdrop-filter: blur(6px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      text-align: center;
+      padding: 24px;
+      z-index: 30;
+    }
+
+    #overlay.hidden {
+      display: none;
+    }
+
+    #overlay h1 {
+      margin: 0;
+      font-size: clamp(28px, 5vw, 44px);
+      background: linear-gradient(90deg, #38bdf8, #a78bfa, #f472b6);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    #overlay p {
+      margin: 0;
+      color: #cbd5e1;
+      max-width: 460px;
+      line-height: 1.6;
+    }
+
+    #start-btn {
+      padding: 13px 32px;
+      font-size: 18px;
+      font-weight: 800;
+      border: none;
+      border-radius: 14px;
+      background: linear-gradient(90deg, #22c55e, #06b6d4);
+      color: #04131c;
+      cursor: pointer;
+      box-shadow: 0 10px 28px rgba(34, 197, 94, 0.35);
+    }
+
+    @media (max-width: 720px) {
+      #stage-wrap {
+        flex-direction: column;
+      }
+
+      .side-controls {
+        flex-direction: row;
+        width: 100%;
+        height: auto;
+        gap: 12px;
+      }
+
+      .ctrl-btn {
+        width: auto;
+        flex: 1;
+        height: 64px;
+        max-height: none;
+      }
+    }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <div class="hud">
-      <div>الدور: <strong id="stage">1</strong> (<span id="stageName">إحماء</span>)</div>
-      <div>النقاط: <strong id="score">0</strong> | الأعلى: <strong id="best">0</strong></div>
-      <div>القلوب: <strong id="lives">♥♥♥</strong> | طاقة: <strong id="ammo">100%</strong></div>
+  <div id="app">
+    <div id="hud">
+      <div class="hud-group">
+        <div class="hud-item">الدور: <span id="floor">1</span> (سماء)</div>
+        <div class="hud-item">النقاط: <span id="score">0</span> / <span id="next-floor-score">1000</span></div>
+        <div class="hud-item">الأعلى: <span id="best">0</span></div>
+      </div>
+      <div class="hud-group">
+        <div class="hud-item">القلوب: <span id="hearts" class="hearts">♥♥♥</span></div>
+        <div class="hud-item">
+          طاقة:
+          <span class="energy-bar"><span id="energy-fill" class="energy-fill"></span></span>
+          <span id="energy-text">100%</span>
+        </div>
+        <button id="sound-btn" type="button">🔊 الصوت: يعمل</button>
+      </div>
     </div>
-    <canvas id="game" width="480" height="640"></canvas>
-    <div class="controls" aria-label="أزرار التحكم">
-      <button id="btnLeft" class="btn" type="button">←</button>
-      <button id="btnRight" class="btn" type="button">→</button>
-      <button id="btnFire" class="btn fire" type="button">ليزر</button>
-      <button id="btnDash" class="btn dash" type="button">داش</button>
+
+    <div id="stage-wrap">
+      <canvas id="game"></canvas>
+      <div class="side-controls">
+        <button id="btn-left" class="ctrl-btn" type="button" aria-label="يسار">←</button>
+        <button id="btn-right" class="ctrl-btn" type="button" aria-label="يمين">→</button>
+      </div>
     </div>
-    <div class="hint">موبايل: أزرار اللمس | كمبيوتر: ← → أو A/D، ليزر Space، داش Shift، إيقاف P، صوت M، إعادة R</div>
   </div>
-  <script src="game.js"></script>
+
+  <div id="overlay">
+    <h1 id="overlay-title">DodgeBlocks</h1>
+    <p id="overlay-msg">تفادى أشعة الليزر والكتل. كل 1000 نقطة دور جديد — ومن الدور الثاني السرعة بتنفجر!</p>
+    <button id="start-btn" type="button">ابدأ اللعب</button>
+  </div>
+
+  <script src="./game.js"></script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
+  </script>
 </body>
 </html> 
