@@ -18,8 +18,7 @@
   const overlayMsg = document.getElementById("overlay-msg");
   const startBtn = document.getElementById("start-btn");
 
-  const BEST_KEY = "dodge_blocks_neon_best_v3";
-  const FLOOR_STEP = 1000;
+  const BEST_KEY = "dodge_blocks_neon_best_v5";
 
   let bestScore = Number(localStorage.getItem(BEST_KEY) || 0);
   bestEl.textContent = String(bestScore);
@@ -67,6 +66,7 @@
   const sfx = {
     laserWarn: () => playTone({ freq: 820, endFreq: 1120, duration: 0.13, type: "sawtooth", gain: 0.04 }),
     laserFire: () => playTone({ freq: 520, endFreq: 150, duration: 0.2, type: "square", gain: 0.05 }),
+    playerShot: () => playTone({ freq: 980, endFreq: 260, duration: 0.18, type: "sawtooth", gain: 0.055 }),
     hit: () => playTone({ freq: 190, endFreq: 55, duration: 0.28, type: "sawtooth", gain: 0.11 }),
     levelUp: () => {
       playTone({ freq: 523.25, duration: 0.12, type: "triangle", gain: 0.08 });
@@ -95,6 +95,13 @@
     invulnTimer: 0
   };
 
+  let playerLaser = {
+    active: false,
+    timer: 0,
+    duration: 0.22,
+    width: 14
+  };
+
   function resizeCanvas() {
     const rect = canvas.getBoundingClientRect();
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -120,7 +127,8 @@
   let lasers = [];
   let particles = [];
 
-  let score = 0;
+  let floorScore = 0; // يبدأ من 0 في كل دور
+  let totalScore = 0; // الإجمالي للنتيجة القياسية
   let floor = 1;
   let lives = 3;
   let energy = 100;
@@ -134,11 +142,11 @@
 
   const input = { left: false, right: false };
 
-  function getFloorFromScore(s) {
-    return Math.floor(s / FLOOR_STEP) + 1;
+  function getFloorTarget(currentFloor) {
+    return currentFloor * 1000;
   }
 
-  // قفزة واضحة وممتعة من الدور الثاني، ثم تصاعد هادئ للأبد
+  // قفزة واضحة من الدور الثاني، ثم تصاعد لا نهائي
   function getSpeedMultiplier(f) {
     if (f <= 1) return 1.0;
     if (f === 2) return 1.65;
@@ -146,9 +154,10 @@
   }
 
   function syncHud() {
+    const floorTarget = getFloorTarget(floor);
     floorEl.textContent = String(floor);
-    scoreEl.textContent = String(Math.floor(score));
-    nextFloorScoreEl.textContent = String(floor * FLOOR_STEP);
+    scoreEl.textContent = String(Math.floor(floorScore));
+    nextFloorScoreEl.textContent = String(floorTarget);
     bestEl.textContent = String(Math.floor(bestScore));
     heartsEl.textContent = "♥".repeat(Math.max(0, lives)) + "♡".repeat(Math.max(0, 3 - lives));
 
@@ -172,22 +181,37 @@
     }
   }
 
+  function firePlayerLaser() {
+    if (!running || paused) return;
+    if (playerLaser.active || energy < 35) return;
+
+    energy = Math.max(0, energy - 35);
+    playerLaser.active = true;
+    playerLaser.timer = playerLaser.duration;
+    sfx.playerShot();
+    spawnParticles(player.x, player.y - player.r, "#38bdf8", 12);
+    syncHud();
+  }
+
   function resetGame() {
     resizeCanvas();
     player.x = viewW / 2;
     player.y = viewH - 54;
     player.invulnTimer = 0;
+    playerLaser.active = false;
+    playerLaser.timer = 0;
 
     beams = [];
     lasers = [];
     particles = [];
 
-    score = 0;
+    floorScore = 0;
+    totalScore = 0;
     floor = 1;
     lives = 3;
     energy = 100;
     beamTimer = 0.4;
-    laserTimer = 1.1; // ظهور واضح ومبكر لليزر
+    laserTimer = 1.1;
     bannerTimer = 0;
     shakeTimer = 0;
     paused = false;
@@ -206,14 +230,14 @@
 
   function gameOver() {
     running = false;
-    const finalScore = Math.floor(score);
+    const finalScore = Math.floor(totalScore);
     if (finalScore > bestScore) {
       bestScore = finalScore;
       localStorage.setItem(BEST_KEY, String(bestScore));
     }
     syncHud();
     overlayTitle.textContent = "انتهت الجولة";
-    overlayMsg.textContent = `وصلت للدور ${floor} — النقاط: ${finalScore} — الأعلى: ${Math.floor(bestScore)}`;
+    overlayMsg.textContent = `وصلت للدور ${floor} — نقاط الدور: ${Math.floor(floorScore)} — الإجمالي: ${finalScore} — الأعلى: ${Math.floor(bestScore)}`;
     startBtn.textContent = "إعادة اللعب";
     overlay.classList.remove("hidden");
   }
@@ -309,13 +333,16 @@
       }
     }
 
-    // معدل نقاط متوازن للوصول لكل 1000 نقطة بوقت لعب مريح
-    const scoreRate = 45 + Math.min(45, (floor - 1) * 8);
-    score += dt * scoreRate;
+    // زيادة نقاط الدور والرجوع للصفر عند إتمام هدف الدور
+    const scoreRate = 55 + Math.min(95, (floor - 1) * 18);
+    const deltaScore = dt * scoreRate;
+    floorScore += deltaScore;
+    totalScore += deltaScore;
 
-    const nextFloor = getFloorFromScore(score);
-    if (nextFloor > floor) {
-      floor = nextFloor;
+    const floorTarget = getFloorTarget(floor);
+    if (floorScore >= floorTarget) {
+      floorScore = 0;
+      floor += 1;
       bannerTimer = 1.6;
       lives = Math.min(3, lives + 1);
       energy = 100;
@@ -335,6 +362,28 @@
     if (bannerTimer > 0) bannerTimer = Math.max(0, bannerTimer - dt);
 
     energy = Math.min(100, energy + dt * (dir !== 0 ? 14 : 9));
+
+    // تحديث ليزر الكورة وتدمير الكتل
+    if (playerLaser.active) {
+      playerLaser.timer -= dt;
+      const lx = player.x - playerLaser.width / 2;
+
+      for (let i = beams.length - 1; i >= 0; i--) {
+        const b = beams[i];
+        const hitX = b.x < lx + playerLaser.width && b.x + b.w > lx;
+        const hitY = b.y < player.y;
+        if (hitX && hitY) {
+          spawnParticles(b.x + b.w / 2, b.y + b.h / 2, b.color, 14);
+          floorScore += 25;
+          totalScore += 25;
+          beams.splice(i, 1);
+        }
+      }
+
+      if (playerLaser.timer <= 0) {
+        playerLaser.active = false;
+      }
+    }
 
     beamTimer -= dt;
     if (beamTimer <= 0) {
@@ -453,6 +502,21 @@
       ctx.restore();
     }
 
+    // ليزر الكورة (اللاعب)
+    if (playerLaser.active) {
+      ctx.save();
+      const lx = player.x - playerLaser.width / 2;
+      ctx.shadowColor = "#38bdf8";
+      ctx.shadowBlur = 24;
+      const grad = ctx.createLinearGradient(0, player.y, 0, 0);
+      grad.addColorStop(0, "#ffffff");
+      grad.addColorStop(0.35, "#38bdf8");
+      grad.addColorStop(1, "rgba(56, 189, 248, 0.15)");
+      ctx.fillStyle = grad;
+      ctx.fillRect(lx, 0, playerLaser.width, player.y);
+      ctx.restore();
+    }
+
     const blink = player.invulnTimer > 0 && Math.floor(player.invulnTimer * 18) % 2 === 0;
     if (!blink) {
       ctx.save();
@@ -518,6 +582,10 @@
       input.right = true;
       btnRight.classList.add("active");
     }
+    if (running && (e.key === " " || e.key === "f" || e.key === "F")) {
+      e.preventDefault();
+      firePlayerLaser();
+    }
     if (e.key === "p" || e.key === "P") {
       if (running) paused = !paused;
     }
@@ -527,7 +595,7 @@
     if (e.key === "r" || e.key === "R") {
       startGame();
     }
-    if (!running && (e.key === "Enter" || e.key === " ")) {
+    if (!running && e.key === "Enter") {
       startGame();
     }
   });
