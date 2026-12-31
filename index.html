@@ -8,6 +8,7 @@
   <title>DodgeBlocks</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png" />
   <style>
     * {
       box-sizing: border-box;
@@ -160,6 +161,11 @@
       background: linear-gradient(180deg, rgba(244, 114, 182, 0.45), rgba(219, 39, 119, 0.72));
     }
 
+    #btn-laser {
+      background: linear-gradient(180deg, rgba(56, 189, 248, 0.45), rgba(2, 132, 199, 0.78));
+      font-size: 22px;
+    }
+
     .ctrl-btn:active,
     .ctrl-btn.active {
       transform: scale(0.95);
@@ -256,6 +262,7 @@
       <canvas id="game"></canvas>
       <div class="side-controls">
         <button id="btn-left" class="ctrl-btn" type="button" aria-label="يسار">←</button>
+        <button id="btn-laser" class="ctrl-btn" type="button" aria-label="إطلاق ليزر">⚡</button>
         <button id="btn-right" class="ctrl-btn" type="button" aria-label="يمين">→</button>
       </div>
     </div>
@@ -269,6 +276,19 @@
 
   <script src="./game.js"></script>
   <script>
+    const btnLaser = document.getElementById("btn-laser");
+    if (btnLaser) {
+      btnLaser.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        btnLaser.classList.add("active");
+        window.dispatchEvent(new KeyboardEvent("keydown", { key: " " }));
+      });
+      const releaseLaser = () => btnLaser.classList.remove("active");
+      btnLaser.addEventListener("pointerup", releaseLaser);
+      btnLaser.addEventListener("pointerleave", releaseLaser);
+      btnLaser.addEventListener("pointercancel", releaseLaser);
+    }
+
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {
         navigator.serviceWorker.register("./sw.js").catch(() => {});
