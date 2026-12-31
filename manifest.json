@@ -1,9 +1,15 @@
 {
+  "id": "./",
   "name": "DodgeBlocks",
   "short_name": "DodgeBlocks",
+  "description": "DodgeBlocks arcade game with neon lasers, infinite floors, and synthesized sound.",
+  "lang": "ar",
+  "dir": "rtl",
+  "categories": ["games", "arcade"],
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
+  "display_override": ["standalone", "fullscreen"],
   "orientation": "portrait",
   "background_color": "#070b19",
   "theme_color": "#070b19",
@@ -20,5 +26,6 @@
       "type": "image/png",
       "purpose": "any maskable"
     }
-  ]
-} 
+  ] 
+  
+}
