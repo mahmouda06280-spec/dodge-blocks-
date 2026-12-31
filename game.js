@@ -18,13 +18,13 @@
   const overlayMsg = document.getElementById("overlay-msg");
   const startBtn = document.getElementById("start-btn");
 
-  const BEST_KEY = "dodge_blocks_neon_best_v1";
+  const BEST_KEY = "dodge_blocks_neon_best_v3";
   const FLOOR_STEP = 1000;
 
   let bestScore = Number(localStorage.getItem(BEST_KEY) || 0);
   bestEl.textContent = String(bestScore);
 
-  // Audio synthesizer (no external assets needed)
+  // Audio synthesizer (Web Audio API)
   let audioCtx = null;
   let soundEnabled = true;
 
@@ -40,7 +40,7 @@
     return audioCtx;
   }
 
-  function playTone({ freq = 440, endFreq = null, duration = 0.12, type = "sine", gain = 0.08 }) {
+  function playTone({ freq = 440, endFreq = null, duration = 0.12, type = "sine", gain = 0.07 }) {
     const ctxAudio = ensureAudio();
     if (!ctxAudio) return;
 
@@ -65,12 +65,12 @@
   }
 
   const sfx = {
-    laserWarn: () => playTone({ freq: 880, endFreq: 1220, duration: 0.14, type: "sawtooth", gain: 0.045 }),
-    laserFire: () => playTone({ freq: 520, endFreq: 150, duration: 0.22, type: "square", gain: 0.055 }),
-    hit: () => playTone({ freq: 190, endFreq: 52, duration: 0.32, type: "sawtooth", gain: 0.12 }),
+    laserWarn: () => playTone({ freq: 820, endFreq: 1120, duration: 0.13, type: "sawtooth", gain: 0.04 }),
+    laserFire: () => playTone({ freq: 520, endFreq: 150, duration: 0.2, type: "square", gain: 0.05 }),
+    hit: () => playTone({ freq: 190, endFreq: 55, duration: 0.28, type: "sawtooth", gain: 0.11 }),
     levelUp: () => {
-      playTone({ freq: 523.25, duration: 0.12, type: "triangle", gain: 0.09 });
-      setTimeout(() => playTone({ freq: 783.99, duration: 0.18, type: "triangle", gain: 0.09 }), 110);
+      playTone({ freq: 523.25, duration: 0.12, type: "triangle", gain: 0.08 });
+      setTimeout(() => playTone({ freq: 783.99, duration: 0.18, type: "triangle", gain: 0.08 }), 110);
     }
   };
 
@@ -83,9 +83,17 @@
     }
   });
 
-  // Responsive full-stage canvas sizing
+  // Responsive full-stage sizing
   let viewW = 800;
   let viewH = 520;
+
+  const player = {
+    x: 400,
+    y: 450,
+    r: 14,
+    baseSpeed: 380,
+    invulnTimer: 0
+  };
 
   function resizeCanvas() {
     const rect = canvas.getBoundingClientRect();
@@ -96,31 +104,20 @@
     canvas.height = Math.round(viewH * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    if (player) {
-      player.y = viewH - 54;
-      player.x = Math.min(Math.max(18, player.x), viewW - player.r - 18);
-    }
+    player.y = viewH - 54;
+    player.x = Math.min(Math.max(player.r + 10, player.x), viewW - player.r - 10);
   }
 
-  // Stars background
   const stars = Array.from({ length: 85 }, () => ({
     x: Math.random(),
     y: Math.random(),
     r: 0.7 + Math.random() * 1.9,
-    speed: 0.02 + Math.random() * 0.09,
+    speed: 0.02 + Math.random() * 0.08,
     alpha: 0.35 + Math.random() * 0.65
   }));
 
-  const player = {
-    x: 400,
-    y: 450,
-    r: 14,
-    baseSpeed: 390,
-    invulnTimer: 0
-  };
-
-  let beams = [];     // Falling neon laser bars
-  let lasers = [];    // Timed warning -> active laser lanes
+  let beams = [];
+  let lasers = [];
   let particles = [];
 
   let score = 0;
@@ -141,10 +138,11 @@
     return Math.floor(s / FLOOR_STEP) + 1;
   }
 
+  // قفزة واضحة وممتعة من الدور الثاني، ثم تصاعد هادئ للأبد
   function getSpeedMultiplier(f) {
     if (f <= 1) return 1.0;
-    if (f === 2) return 2.9; // قفزة سريعة جداً من الدور الثاني
-    return 2.9 + (f - 2) * 0.6; // استمرار ما لا نهاية
+    if (f === 2) return 1.65;
+    return 1.65 + (f - 2) * 0.18;
   }
 
   function syncHud() {
@@ -159,16 +157,16 @@
     energyTextEl.textContent = `${pct}%`;
   }
 
-  function spawnParticles(x, y, color, count = 14) {
+  function spawnParticles(x, y, color, count = 16) {
     for (let i = 0; i < count; i++) {
       const ang = Math.random() * Math.PI * 2;
-      const spd = 60 + Math.random() * 220;
+      const spd = 60 + Math.random() * 200;
       particles.push({
         x, y,
         vx: Math.cos(ang) * spd,
         vy: Math.sin(ang) * spd,
-        life: 0.35 + Math.random() * 0.35,
-        maxLife: 0.7,
+        life: 0.35 + Math.random() * 0.3,
+        maxLife: 0.65,
         color
       });
     }
@@ -188,8 +186,8 @@
     floor = 1;
     lives = 3;
     energy = 100;
-    beamTimer = 0.25;
-    laserTimer = floor >= 2 ? 1.2 : 2.8;
+    beamTimer = 0.4;
+    laserTimer = 1.1; // ظهور واضح ومبكر لليزر
     bannerTimer = 0;
     shakeTimer = 0;
     paused = false;
@@ -223,11 +221,11 @@
   function damagePlayer(x, y) {
     if (player.invulnTimer > 0 || !running) return;
     lives -= 1;
-    energy = Math.max(0, energy - 30);
-    player.invulnTimer = 1.1;
-    shakeTimer = 0.28;
+    energy = Math.max(0, energy - 25);
+    player.invulnTimer = 1.25;
+    shakeTimer = 0.25;
     sfx.hit();
-    spawnParticles(x, y, "#fb7185", 22);
+    spawnParticles(x, y, "#fb7185", 20);
     syncHud();
 
     if (lives <= 0) {
@@ -237,10 +235,10 @@
 
   function spawnBeam() {
     const mult = getSpeedMultiplier(floor);
-    const w = 14 + Math.random() * 14;
-    const h = 44 + Math.random() * 48;
+    const w = 16 + Math.random() * 14;
+    const h = 42 + Math.random() * 40;
     const x = 18 + Math.random() * Math.max(40, viewW - 36 - w);
-    const speed = (165 + Math.random() * 115) * mult;
+    const speed = (125 + Math.random() * 75) * mult;
 
     const palette = floor >= 2
       ? ["#ff4d6d", "#ff8fa3", "#c084fc"]
@@ -257,16 +255,36 @@
   }
 
   function spawnLaserLane() {
-    const w = floor >= 2 ? 28 + Math.random() * 22 : 24;
-    const x = 24 + Math.random() * Math.max(40, viewW - 48 - w);
-    lasers.push({
-      x,
-      w,
-      state: "warn", // warn -> active
-      timer: floor >= 2 ? 0.55 : 0.85,
-      activeDuration: floor >= 2 ? 0.55 : 0.45,
-      dealtDamage: false
-    });
+    const isHorizontal = floor >= 2 && Math.random() < 0.35;
+    if (isHorizontal) {
+      const h = 18;
+      const y = Math.max(120, Math.min(viewH - 140, player.y - 45 - Math.random() * 140));
+      lasers.push({
+        mode: "h",
+        x: 0,
+        y,
+        w: viewW,
+        h,
+        state: "warn",
+        timer: 0.75,
+        activeDuration: 0.45,
+        dealtDamage: false
+      });
+    } else {
+      const w = floor >= 2 ? 32 + Math.random() * 18 : 28;
+      const x = 24 + Math.random() * Math.max(40, viewW - 48 - w);
+      lasers.push({
+        mode: "v",
+        x,
+        y: 0,
+        w,
+        h: viewH,
+        state: "warn",
+        timer: floor >= 2 ? 0.7 : 0.9,
+        activeDuration: 0.5,
+        dealtDamage: false
+      });
+    }
     sfx.laserWarn();
   }
 
@@ -283,17 +301,18 @@
 
     const mult = getSpeedMultiplier(floor);
 
-    // Stars drift
     for (const s of stars) {
-      s.y += s.speed * mult * dt * 0.65;
+      s.y += s.speed * mult * dt * 0.5;
       if (s.y > 1) {
         s.y = 0;
         s.x = Math.random();
       }
     }
 
-    // Score & floor progression
-    score += dt * (95 * mult);
+    // معدل نقاط متوازن للوصول لكل 1000 نقطة بوقت لعب مريح
+    const scoreRate = 45 + Math.min(45, (floor - 1) * 8);
+    score += dt * scoreRate;
+
     const nextFloor = getFloorFromScore(score);
     if (nextFloor > floor) {
       floor = nextFloor;
@@ -303,47 +322,36 @@
       sfx.levelUp();
     }
 
-    // Player movement
     let dir = 0;
     if (input.left) dir -= 1;
     if (input.right) dir += 1;
 
-    const speed = player.baseSpeed * Math.min(2.1, 1 + (mult - 1) * 0.25);
+    const speed = player.baseSpeed * Math.min(1.65, 1 + (mult - 1) * 0.35);
     player.x += dir * speed * dt;
     player.x = Math.max(player.r + 10, Math.min(viewW - player.r - 10, player.x));
 
-    if (player.invulnTimer > 0) {
-      player.invulnTimer = Math.max(0, player.invulnTimer - dt);
-    }
-    if (shakeTimer > 0) {
-      shakeTimer = Math.max(0, shakeTimer - dt);
-    }
-    if (bannerTimer > 0) {
-      bannerTimer = Math.max(0, bannerTimer - dt);
-    }
+    if (player.invulnTimer > 0) player.invulnTimer = Math.max(0, player.invulnTimer - dt);
+    if (shakeTimer > 0) shakeTimer = Math.max(0, shakeTimer - dt);
+    if (bannerTimer > 0) bannerTimer = Math.max(0, bannerTimer - dt);
 
-    // Energy recharge
     energy = Math.min(100, energy + dt * (dir !== 0 ? 14 : 9));
 
-    // Spawn beams
     beamTimer -= dt;
     if (beamTimer <= 0) {
       spawnBeam();
-      beamTimer = Math.max(0.12, 0.56 / mult);
+      beamTimer = Math.max(0.24, 0.85 / Math.sqrt(mult));
     }
 
-    // Spawn laser lanes
     laserTimer -= dt;
     if (laserTimer <= 0) {
       spawnLaserLane();
-      laserTimer = floor >= 2 ? Math.max(0.65, 1.55 / (mult * 0.55)) : 2.9;
+      laserTimer = floor >= 2 ? Math.max(0.95, 1.85 / Math.sqrt(mult)) : 2.3;
     }
 
-    // Update beams
     for (let i = beams.length - 1; i >= 0; i--) {
       const b = beams[i];
       b.y += b.speed * dt;
-      if (circleRectHit(player.x, player.y, player.r * 0.85, b.x, b.y, b.w, b.h)) {
+      if (circleRectHit(player.x, player.y, player.r * 0.82, b.x, b.y, b.w, b.h)) {
         damagePlayer(player.x, player.y);
         beams.splice(i, 1);
         continue;
@@ -351,7 +359,6 @@
       if (b.y > viewH + 80) beams.splice(i, 1);
     }
 
-    // Update lasers
     for (let i = lasers.length - 1; i >= 0; i--) {
       const l = lasers[i];
       l.timer -= dt;
@@ -361,17 +368,14 @@
         l.timer = l.activeDuration;
         sfx.laserFire();
       } else if (l.state === "active") {
-        if (!l.dealtDamage && circleRectHit(player.x, player.y, player.r * 0.85, l.x, 0, l.w, viewH)) {
+        if (!l.dealtDamage && circleRectHit(player.x, player.y, player.r * 0.85, l.x, l.y, l.w, l.h)) {
           l.dealtDamage = true;
           damagePlayer(player.x, player.y);
         }
-        if (l.timer <= 0) {
-          lasers.splice(i, 1);
-        }
+        if (l.timer <= 0) lasers.splice(i, 1);
       }
     }
 
-    // Update particles
     for (let i = particles.length - 1; i >= 0; i--) {
       const p = particles[i];
       p.x += p.vx * dt;
@@ -387,11 +391,10 @@
     ctx.save();
 
     if (shakeTimer > 0) {
-      const mag = shakeTimer * 28;
+      const mag = shakeTimer * 22;
       ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
     }
 
-    // Background gradient
     const bg = ctx.createLinearGradient(0, 0, 0, viewH);
     if (floor >= 2) {
       bg.addColorStop(0, "#140924");
@@ -403,7 +406,6 @@
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, viewW, viewH);
 
-    // Stars
     for (const s of stars) {
       ctx.fillStyle = `rgba(226, 232, 240, ${s.alpha})`;
       ctx.beginPath();
@@ -411,32 +413,35 @@
       ctx.fill();
     }
 
-    // Laser lanes
     for (const l of lasers) {
       if (l.state === "warn") {
         ctx.save();
-        ctx.fillStyle = "rgba(251, 113, 133, 0.14)";
-        ctx.fillRect(l.x, 0, l.w, viewH);
-        ctx.setLineDash([8, 8]);
-        ctx.strokeStyle = "rgba(253, 164, 175, 0.85)";
-        ctx.lineWidth = 2;
-        ctx.strokeRect(l.x, 0, l.w, viewH);
+        ctx.fillStyle = "rgba(244, 63, 94, 0.22)";
+        ctx.fillRect(l.x, l.y, l.w, l.h);
+        ctx.setLineDash([10, 6]);
+        ctx.strokeStyle = "#fda4af";
+        ctx.lineWidth = 2.5;
+        ctx.strokeRect(l.x, l.y, l.w, l.h);
+        ctx.fillStyle = "#ffe4e6";
+        ctx.font = "800 13px system-ui, sans-serif";
+        ctx.fillText("⚡", l.x + 6, l.y + 18);
         ctx.restore();
       } else {
         ctx.save();
         ctx.shadowColor = "#fb7185";
-        ctx.shadowBlur = 22;
-        const grad = ctx.createLinearGradient(l.x, 0, l.x + l.w, 0);
-        grad.addColorStop(0, "rgba(244, 63, 94, 0.25)");
-        grad.addColorStop(0.5, "#fff1f2");
-        grad.addColorStop(1, "rgba(244, 63, 94, 0.25)");
+        ctx.shadowBlur = 26;
+        const grad = l.mode === "h"
+          ? ctx.createLinearGradient(0, l.y, 0, l.y + l.h)
+          : ctx.createLinearGradient(l.x, 0, l.x + l.w, 0);
+        grad.addColorStop(0, "rgba(244, 63, 94, 0.35)");
+        grad.addColorStop(0.5, "#ffffff");
+        grad.addColorStop(1, "rgba(244, 63, 94, 0.35)");
         ctx.fillStyle = grad;
-        ctx.fillRect(l.x, 0, l.w, viewH);
+        ctx.fillRect(l.x, l.y, l.w, l.h);
         ctx.restore();
       }
     }
 
-    // Falling beams
     for (const b of beams) {
       ctx.save();
       ctx.shadowColor = b.color;
@@ -448,7 +453,6 @@
       ctx.restore();
     }
 
-    // Player orb
     const blink = player.invulnTimer > 0 && Math.floor(player.invulnTimer * 18) % 2 === 0;
     if (!blink) {
       ctx.save();
@@ -461,7 +465,6 @@
       ctx.restore();
     }
 
-    // Particles
     for (const p of particles) {
       ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
       ctx.fillStyle = p.color;
@@ -471,11 +474,10 @@
     }
     ctx.globalAlpha = 1;
 
-    // Floor-up banner
     if (bannerTimer > 0) {
       ctx.save();
-      ctx.fillStyle = "rgba(7, 12, 28, 0.85)";
-      ctx.strokeStyle = "rgba(56, 189, 248, 0.6)";
+      ctx.fillStyle = "rgba(7, 12, 28, 0.86)";
+      ctx.strokeStyle = "rgba(56, 189, 248, 0.65)";
       ctx.lineWidth = 2;
       const bw = Math.min(340, viewW - 40);
       const bx = (viewW - bw) / 2;
@@ -507,7 +509,6 @@
     if (running) requestAnimationFrame(loop);
   }
 
-  // Controls
   window.addEventListener("keydown", (e) => {
     if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") {
       input.left = true;
