@@ -27,6 +27,16 @@
   let audioCtx = null;
   let soundEnabled = true;
 
+  function syncMusicState() {
+    const music = window.__dodgeMusic;
+    if (!music) return;
+    if (!soundEnabled) {
+      music.pause();
+    } else if (music.hasTracks && music.wasPlaying) {
+      music.resume();
+    }
+  }
+
   function ensureAudio() {
     if (!soundEnabled) return null;
     if (!audioCtx) {
@@ -74,9 +84,12 @@
     }
   };
 
+  window.__dodgeIsSoundEnabled = () => soundEnabled;
+
   soundBtn.addEventListener("click", () => {
     soundEnabled = !soundEnabled;
     soundBtn.textContent = soundEnabled ? "🔊 الصوت: يعمل" : "🔇 الصوت: مكتوم";
+    syncMusicState();
     if (soundEnabled) {
       ensureAudio();
       sfx.levelUp();
@@ -100,7 +113,7 @@
     timer: 0,
     duration: 0.24,
     width: 14,
-    cost: 10 // استهلاك طاقة قليل جداً لكل طلقة
+    cost: 10
   };
 
   function resizeCanvas() {
@@ -147,7 +160,6 @@
     return currentFloor * 1000;
   }
 
-  // زيادة سرعة واضحة ومستمرة مع كل دور
   function getSpeedMultiplier(f) {
     if (f <= 1) return 1.0;
     if (f === 2) return 2.2;
@@ -155,7 +167,7 @@
   }
 
   function getLaserInterval(f) {
-    return Math.max(25, 60 - (f - 1) * 5); // كل دقيقة تقريباً (60 ثانية)
+    return Math.max(25, 60 - (f - 1) * 5);
   }
 
   function syncHud() {
@@ -229,12 +241,16 @@
     resetGame();
     running = true;
     overlay.classList.add("hidden");
+    if (soundEnabled && window.__dodgeMusic?.hasTracks) {
+      window.__dodgeMusic.resume();
+    }
     lastTime = performance.now();
     requestAnimationFrame(loop);
   }
 
   function gameOver() {
     running = false;
+    window.__dodgeMusic?.pause(true);
     const finalScore = Math.floor(totalScore);
     if (finalScore > bestScore) {
       bestScore = finalScore;
@@ -365,7 +381,6 @@
     if (shakeTimer > 0) shakeTimer = Math.max(0, shakeTimer - dt);
     if (bannerTimer > 0) bannerTimer = Math.max(0, bannerTimer - dt);
 
-    // شحن سريع للطاقة حتى لا تقل بسرعة
     energy = Math.min(100, energy + dt * (dir !== 0 ? 22 : 16));
 
     if (playerLaser.active) {
@@ -395,7 +410,6 @@
       beamTimer = Math.max(0.18, 0.72 / Math.sqrt(mult));
     }
 
-    // ليزر البيئة يظهر كل دقيقة تقريباً
     laserTimer -= dt;
     if (laserTimer <= 0) {
       spawnLaserLane();
