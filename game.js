@@ -31,20 +31,28 @@
 
   const SKINS = [
     { id: "classic", name: "نيون أبيض", color: "#ffffff", ring: "#38bdf8", glow: "#38bdf8", price: 0 },
-    { id: "cyan", name: "محيط سماوي", color: "#67e8f9", ring: "#0284c7", glow: "#22d3ee", price: 60 },
-    { id: "gold", name: "ذهبي ملكي", color: "#fef08a", ring: "#f59e0b", glow: "#facc15", price: 120 },
-    { id: "emerald", name: "زمردي حيوي", color: "#a7f3d0", ring: "#059669", glow: "#34d399", price: 180 },
-    { id: "plasma", name: "وردي بلازما", color: "#fbcfe8", ring: "#db2777", glow: "#f472b6", price: 240 },
-    { id: "solar", name: "بركاني", color: "#fed7aa", ring: "#ea580c", glow: "#fb923c", price: 320 },
-    { id: "violet", name: "بنفسجي ملكي", color: "#e9d5ff", ring: "#7c3aed", glow: "#a78bfa", price: 420 },
-    { id: "aurora", name: "شفق قطبي", color: "#ccfbf1", ring: "#06b6d4", glow: "#2dd4bf", price: 550 }
+    { id: "cyan", name: "محيط سماوي", color: "#a5f3fc", ring: "#0284c7", glow: "#22d3ee", price: 250 },
+    { id: "gold", name: "ذهبي ملكي", color: "#fef08a", ring: "#d97706", glow: "#facc15", price: 450 },
+    { id: "emerald", name: "زمردي حيوي", color: "#a7f3d0", ring: "#059669", glow: "#34d399", price: 650 },
+    { id: "plasma", name: "وردي بلازما", color: "#fbcfe8", ring: "#db2777", glow: "#f472b6", price: 900 },
+    { id: "solar", name: "بركاني", color: "#fed7aa", ring: "#ea580c", glow: "#fb923c", price: 1150 },
+    { id: "violet", name: "بنفسجي ملكي", color: "#e9d5ff", ring: "#7c3aed", glow: "#a78bfa", price: 1450 },
+    { id: "aurora", name: "شفق قطبي", color: "#ccfbf1", ring: "#0d9488", glow: "#2dd4bf", price: 1750 },
+    { id: "crimson", name: "قرمزي ناري", color: "#fecdd3", ring: "#e11d48", glow: "#fb7185", price: 2050 },
+    { id: "electric", name: "كهربائي", color: "#bfdbfe", ring: "#2563eb", glow: "#60a5fa", price: 2350 },
+    { id: "lime", name: "ليموني مشع", color: "#ecfccb", ring: "#65a30d", glow: "#a3e635", price: 2650 },
+    { id: "magenta", name: "ماجنتا حاد", color: "#f5d0fe", ring: "#c026d3", glow: "#e879f9", price: 2950 },
+    { id: "amber", name: "عنبر ذهبي", color: "#fde68a", ring: "#b45309", glow: "#fbbf24", price: 3300 },
+    { id: "ice", name: "كريستال جليدي", color: "#e0f2fe", ring: "#0369a1", glow: "#7dd3fc", price: 3650 },
+    { id: "sunset", name: "غسق أرجواني", color: "#fed7aa", ring: "#9333ea", glow: "#f97316", price: 4050 },
+    { id: "prism", name: "منشور كوني", color: "#ffffff", ring: "#ec4899", glow: "#38bdf8", price: 4500, rainbow: true }
   ];
 
   const FLOOR_THEMES = [
-    { top: "#0b2447", mid: "#19376d", bot: "#060c1f", grid: "rgba(56, 189, 248, 0.16)", orbA: "rgba(34, 211, 238, 0.24)", orbB: "rgba(167, 139, 250, 0.18)" },
-    { top: "#2b1055", mid: "#4c1d95", bot: "#0c071d", grid: "rgba(244, 114, 182, 0.16)", orbA: "rgba(251, 113, 133, 0.24)", orbB: "rgba(56, 189, 248, 0.18)" },
-    { top: "#064e3b", mid: "#0f766e", bot: "#04181a", grid: "rgba(52, 211, 153, 0.16)", orbA: "rgba(250, 204, 21, 0.22)", orbB: "rgba(34, 211, 238, 0.18)" },
-    { top: "#4a154b", mid: "#831843", bot: "#140718", grid: "rgba(251, 191, 36, 0.16)", orbA: "rgba(244, 114, 182, 0.26)", orbB: "rgba(251, 146, 60, 0.2)" }
+    { top: "#091e3a", mid: "#173b6e", bot: "#050a19", grid: "rgba(56, 189, 248, 0.22)", orbA: "rgba(34, 211, 238, 0.3)", orbB: "rgba(167, 139, 250, 0.24)" },
+    { top: "#2b0d4f", mid: "#581c87", bot: "#0b0519", grid: "rgba(244, 114, 182, 0.22)", orbA: "rgba(251, 113, 133, 0.3)", orbB: "rgba(56, 189, 248, 0.24)" },
+    { top: "#053b32", mid: "#0f766e", bot: "#031316", grid: "rgba(52, 211, 153, 0.22)", orbA: "rgba(250, 204, 21, 0.26)", orbB: "rgba(34, 211, 238, 0.24)" },
+    { top: "#4c0519", mid: "#9f1239", bot: "#14040b", grid: "rgba(251, 191, 36, 0.22)", orbA: "rgba(244, 114, 182, 0.32)", orbB: "rgba(251, 146, 60, 0.26)" }
   ];
 
   let bestScore = Number(localStorage.getItem(BEST_KEY) || 0);
@@ -76,9 +84,12 @@
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "shop-item" + (selected ? " active" : "");
+      const swatch = skin.rainbow
+        ? "conic-gradient(#ff4d6d, #facc15, #34d399, #38bdf8, #a78bfa, #ff4d6d)"
+        : `radial-gradient(circle at 35% 35%, ${skin.color}, ${skin.ring})`;
       btn.innerHTML = `
         <span class="skin-left">
-          <span class="skin-dot" style="background:radial-gradient(circle at 35% 35%, ${skin.color}, ${skin.ring});box-shadow:0 0 10px ${skin.glow}"></span>
+          <span class="skin-dot" style="background:${swatch};box-shadow:0 0 12px ${skin.glow}"></span>
           <span>${skin.name}</span>
         </span>
         <span>${selected ? "مفعل" : owned ? "اختيار" : `${skin.price} 🪙`}</span>
@@ -178,20 +189,22 @@
     x: 400,
     y: 450,
     r: 16,
-    baseSpeed: 440,
+    baseSpeed: 445,
     invulnTimer: 0,
     hasShield: false,
     slowTimer: 0,
     trail: []
   };
 
-  let playerLaser = { active: false, timer: 0, duration: 0.24, width: 16, cost: 10 };
+  let playerLaser = { active: false, timer: 0, duration: 0.22, width: 16, cost: 14 };
 
   function buildBgCache() {
     const off = document.createElement("canvas");
-    off.width = Math.max(1, Math.round(viewW));
-    off.height = Math.max(1, Math.round(viewH));
+    const scale = 2.5;
+    off.width = Math.max(1, Math.round(viewW * scale));
+    off.height = Math.max(1, Math.round(viewH * scale));
     const octx = off.getContext("2d");
+    octx.setTransform(scale, 0, 0, scale, 0, 0);
 
     const theme = FLOOR_THEMES[(floor - 1) % FLOOR_THEMES.length];
     const grad = octx.createLinearGradient(0, 0, 0, viewH);
@@ -202,16 +215,16 @@
     octx.fillRect(0, 0, viewW, viewH);
 
     octx.fillStyle = theme.orbA;
-    octx.beginPath(); octx.arc(viewW * 0.22, viewH * 0.22, Math.min(viewW, viewH) * 0.36, 0, Math.PI * 2); octx.fill();
+    octx.beginPath(); octx.arc(viewW * 0.2, viewH * 0.22, Math.min(viewW, viewH) * 0.42, 0, Math.PI * 2); octx.fill();
     octx.fillStyle = theme.orbB;
-    octx.beginPath(); octx.arc(viewW * 0.8, viewH * 0.32, Math.min(viewW, viewH) * 0.32, 0, Math.PI * 2); octx.fill();
+    octx.beginPath(); octx.arc(viewW * 0.82, viewH * 0.34, Math.min(viewW, viewH) * 0.36, 0, Math.PI * 2); octx.fill();
 
     octx.strokeStyle = theme.grid;
-    octx.lineWidth = 1;
-    for (let x = 0; x <= viewW; x += 48) {
+    octx.lineWidth = 1.1;
+    for (let x = 0; x <= viewW; x += 44) {
       octx.beginPath(); octx.moveTo(x, 0); octx.lineTo(x, viewH); octx.stroke();
     }
-    for (let y = 0; y <= viewH; y += 48) {
+    for (let y = 0; y <= viewH; y += 44) {
       octx.beginPath(); octx.moveTo(0, y); octx.lineTo(viewW, y); octx.stroke();
     }
 
@@ -222,7 +235,7 @@
   function resizeCanvas() {
     const rect = canvas.getBoundingClientRect();
     const isMobile = window.matchMedia("(max-width: 720px)").matches;
-    const dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1.25 : 1.75);
+    const dpr = Math.min(Math.max(window.devicePixelRatio || 1, isMobile ? 3.0 : 2.0), 3.0);
     viewW = Math.max(320, rect.width);
     viewH = Math.max(320, rect.height);
     canvas.width = Math.round(viewW * dpr);
@@ -233,12 +246,12 @@
     buildBgCache();
   }
 
-  const stars = Array.from({ length: 34 }, () => ({
+  const stars = Array.from({ length: 64 }, () => ({
     x: Math.random(),
     y: Math.random(),
-    r: 1.1 + Math.random() * 1.9,
-    speed: 0.03 + Math.random() * 0.07,
-    hue: [190, 270, 330, 48, 155][Math.floor(Math.random() * 5)]
+    r: 1.2 + Math.random() * 2.3,
+    speed: 0.04 + Math.random() * 0.09,
+    hue: [190, 270, 330, 48, 155, 18][Math.floor(Math.random() * 6)]
   }));
 
   let beams = [];
@@ -247,7 +260,8 @@
   let coinDrops = [];
   let particles = [];
   let popups = [];
-  const MAX_PARTICLES = 75;
+  const MAX_PARTICLES = 95;
+  const MAX_POPUPS = 20;
 
   let gridOffset = 0;
   let timeSec = 0;
@@ -273,20 +287,23 @@
   const input = { left: false, right: false, pointerActive: false, targetX: null, lastTap: 0 };
 
   function getFloorTarget(f) { return f * 1000; }
+
   function getSpeedMultiplier(f) {
-    if (f <= 1) return 1.0;
-    if (f === 2) return 2.2;
-    return 2.2 + (f - 2) * 0.35;
+    if (f <= 1) return 1.35;
+    if (f === 2) return 2.55;
+    return 2.55 + (f - 2) * 0.48;
   }
+
   function getEffectiveSpeedMultiplier() {
     const base = getSpeedMultiplier(floor);
-    return player.slowTimer > 0 ? base * 0.45 : base;
+    return player.slowTimer > 0 ? base * 0.62 : base;
   }
-  function getComboMultiplier() { return Math.min(5, 1 + Math.floor(combo / 2)); }
-  function getLaserInterval(f) { return Math.max(25, 60 - (f - 1) * 5); }
+
+  function getComboMultiplier() { return Math.min(5, 1 + Math.floor(combo / 3)); }
+  function getLaserInterval(f) { return Math.max(18, 42 - (f - 1) * 5); }
 
   function addPopup(x, y, text, color = "#fde047") {
-    if (popups.length >= 18) popups.shift();
+    if (popups.length >= MAX_POPUPS) popups.shift();
     popups.push({ x, y, text, color, life: 0.78, maxLife: 0.78 });
   }
 
@@ -301,11 +318,11 @@
     energyTextEl.textContent = `${pct}%`;
   }
 
-  function spawnParticles(x, y, color, count = 10) {
+  function spawnParticles(x, y, color, count = 12) {
     for (let i = 0; i < count; i++) {
       if (particles.length >= MAX_PARTICLES) particles.shift();
       const ang = Math.random() * Math.PI * 2;
-      const spd = 65 + Math.random() * 190;
+      const spd = 75 + Math.random() * 210;
       particles.push({ x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, life: 0.28 + Math.random() * 0.22, maxLife: 0.5, color });
     }
   }
@@ -316,7 +333,7 @@
     playerLaser.active = true;
     playerLaser.timer = playerLaser.duration;
     sfx.playerShot();
-    spawnParticles(player.x, player.y - player.r, getActiveSkin().glow, 10);
+    spawnParticles(player.x, player.y - player.r, getActiveSkin().glow, 12);
     syncHud();
   }
 
@@ -334,7 +351,7 @@
     beams = []; lasers = []; powerups = []; coinDrops = []; particles = []; popups = [];
     floorScore = 0; totalScore = 0; runCoins = 0; floor = 1; lives = 3; energy = 100;
     combo = 0; maxCombo = 0; comboTimer = 0;
-    beamTimer = 0.35; laserTimer = getLaserInterval(1); powerupTimer = 5.5; coinTimer = 1.5;
+    beamTimer = 0.25; laserTimer = getLaserInterval(1); powerupTimer = 7.5; coinTimer = 1.9;
     bannerTimer = 0; shakeTimer = 0; paused = false;
     buildBgCache();
     syncHud();
@@ -361,7 +378,7 @@
       homeBtn.classList.remove("hidden");
     } else {
       menuTitle.textContent = "DodgeBlocks";
-      menuMsg.textContent = "اسحب بصباعك للتحرك، ولمسة مزدوجة أو ⚡ لليزر، والقط الكوينات والدروع في الطريق.";
+      menuMsg.textContent = "جرافيك Ultra 3x — اسحب للتحرك، ولمسة مزدوجة أو ⚡ لليزر، والقط الكوينات لفتح 16 شكل.";
       playBtn.textContent = "ابدأ اللعب";
       resumeBtn.classList.add("hidden");
       homeBtn.classList.add("hidden");
@@ -408,31 +425,31 @@
 
     if (player.hasShield) {
       player.hasShield = false;
-      player.invulnTimer = 0.9;
-      shakeTimer = 0.14;
+      player.invulnTimer = 0.7;
+      shakeTimer = 0.16;
       sfx.shieldBreak();
-      spawnParticles(x, y, "#38bdf8", 14);
+      spawnParticles(x, y, "#38bdf8", 16);
       addPopup(x, y - 16, "درع!", "#38bdf8");
       syncHud();
       return;
     }
 
     lives -= 1;
-    energy = Math.max(0, energy - 10);
-    player.invulnTimer = 1.25;
-    shakeTimer = 0.25;
+    energy = Math.max(0, energy - 16);
+    player.invulnTimer = 1.0;
+    shakeTimer = 0.28;
     sfx.hit();
-    spawnParticles(x, y, "#fb7185", 14);
+    spawnParticles(x, y, "#fb7185", 16);
     syncHud();
     if (lives <= 0) gameOver();
   }
 
   function spawnCoinDrop(x = null, y = -18, value = null) {
-    const isMega = value === null && Math.random() < 0.2;
-    const val = value ?? (isMega ? 15 : 5);
+    const isMega = value === null && Math.random() < 0.18;
+    const val = value ?? (isMega ? 25 : 8);
     const r = isMega ? 15 : 12;
     const posX = x ?? (28 + Math.random() * Math.max(40, viewW - 56));
-    coinDrops.push({ x: posX, y, r, value: val, mega: val >= 15, speed: 125 + Math.random() * 45, phase: Math.random() * Math.PI * 2 });
+    coinDrops.push({ x: posX, y, r, value: val, mega: val >= 25, speed: 150 + Math.random() * 55, phase: Math.random() * Math.PI * 2 });
   }
 
   function spawnPowerup() {
@@ -440,37 +457,37 @@
     const type = types[Math.floor(Math.random() * types.length)];
     const r = 16;
     const x = 28 + Math.random() * Math.max(40, viewW - 56);
-    powerups.push({ type, x, y: -r, r, speed: 120 + Math.random() * 45 });
+    powerups.push({ type, x, y: -r, r, speed: 145 + Math.random() * 55 });
   }
 
   function applyPowerup(type) {
     sfx.powerup();
     if (type === "shield") { player.hasShield = true; addPopup(player.x, player.y - 20, "🛡️ درع", "#38bdf8"); }
-    else if (type === "slow") { player.slowTimer = 3.5; addPopup(player.x, player.y - 20, "⏳ تباطؤ", "#c084fc"); }
-    else { energy = Math.min(100, energy + 40); addPopup(player.x, player.y - 20, "🔋 +40%", "#34d399"); }
+    else if (type === "slow") { player.slowTimer = 2.4; addPopup(player.x, player.y - 20, "⏳ تباطؤ", "#c084fc"); }
+    else { energy = Math.min(100, energy + 35); addPopup(player.x, player.y - 20, "🔋 +35%", "#34d399"); }
     syncHud();
   }
 
   function spawnBeam() {
     const mult = getEffectiveSpeedMultiplier();
-    const w = 18 + Math.random() * 14;
-    const h = 44 + Math.random() * 38;
+    const w = 18 + Math.random() * 16;
+    const h = 48 + Math.random() * 44;
     const x = 18 + Math.random() * Math.max(40, viewW - 36 - w);
-    const speed = (145 + Math.random() * 80) * mult;
-    const palette = ["#22d3ee", "#a78bfa", "#f472b6", "#fb923c", "#34d399", "#facc15"];
+    const speed = (175 + Math.random() * 105) * mult;
+    const palette = ["#22d3ee", "#a78bfa", "#f472b6", "#fb923c", "#34d399", "#facc15", "#fb7185"];
     beams.push({ x, y: -h, w, h, speed, color: palette[Math.floor(Math.random() * palette.length)] });
   }
 
   function spawnLaserLane() {
-    const isHorizontal = floor >= 2 && Math.random() < 0.35;
+    const isHorizontal = floor >= 1 && Math.random() < 0.42;
     if (isHorizontal) {
-      const h = 18;
-      const y = Math.max(110, Math.min(viewH - 140, player.y - 45 - Math.random() * 140));
-      lasers.push({ mode: "h", x: 0, y, w: viewW, h, state: "warn", timer: 0.85, activeDuration: 0.45, dealtDamage: false });
+      const h = 20;
+      const y = Math.max(110, Math.min(viewH - 130, player.y - 35 - Math.random() * 120));
+      lasers.push({ mode: "h", x: 0, y, w: viewW, h, state: "warn", timer: 0.65, activeDuration: 0.5, dealtDamage: false });
     } else {
-      const w = floor >= 2 ? 32 + Math.random() * 18 : 28;
+      const w = 34 + Math.random() * 20;
       const x = 24 + Math.random() * Math.max(40, viewW - 48 - w);
-      lasers.push({ mode: "v", x, y: 0, w, h: viewH, state: "warn", timer: 0.9, activeDuration: 0.5, dealtDamage: false });
+      lasers.push({ mode: "v", x, y: 0, w, h: viewH, state: "warn", timer: 0.7, activeDuration: 0.55, dealtDamage: false });
     }
     sfx.laserWarn();
   }
@@ -487,46 +504,46 @@
     if (paused) return;
     timeSec += dt;
     const mult = getEffectiveSpeedMultiplier();
-    gridOffset = (gridOffset + 140 * mult * dt) % 48;
+    gridOffset = (gridOffset + 170 * mult * dt) % 44;
 
     for (const s of stars) {
       s.y += s.speed * mult * dt;
       if (s.y > 1) { s.y = 0; s.x = Math.random(); }
     }
 
-    const deltaScore = dt * (55 + Math.min(110, (floor - 1) * 20));
+    const deltaScore = dt * (50 + Math.min(110, (floor - 1) * 20));
     floorScore += deltaScore; totalScore += deltaScore;
 
     if (floorScore >= getFloorTarget(floor)) {
       floorScore = 0; floor += 1; bannerTimer = 1.6;
       lives = Math.min(3, lives + 1); energy = 100;
-      runCoins += 40; coins += 40; saveProgression();
+      runCoins += 50; coins += 50; saveProgression();
       buildBgCache();
-      addPopup(viewW / 2, viewH / 2 - 60, "+40 🪙", "#fde047");
+      addPopup(viewW / 2, viewH / 2 - 60, "+50 🪙", "#fde047");
       sfx.levelUp();
     }
 
     if (input.pointerActive && input.targetX !== null) {
       const diff = input.targetX - player.x;
-      player.x += diff * Math.min(1, dt * 16);
+      player.x += diff * Math.min(1, dt * 15);
     } else {
       let dir = 0;
       if (input.left) dir -= 1;
       if (input.right) dir += 1;
-      const speed = player.baseSpeed * Math.min(1.9, 1 + (getSpeedMultiplier(floor) - 1) * 0.35);
+      const speed = player.baseSpeed * Math.min(1.9, 1 + (getSpeedMultiplier(floor) - 1) * 0.3);
       player.x += dir * speed * dt;
     }
     player.x = Math.max(player.r + 12, Math.min(viewW - player.r - 12, player.x));
 
     player.trail.unshift({ x: player.x, y: player.y });
-    if (player.trail.length > 8) player.trail.pop();
+    if (player.trail.length > 12) player.trail.pop();
 
     if (player.invulnTimer > 0) player.invulnTimer = Math.max(0, player.invulnTimer - dt);
     if (player.slowTimer > 0) player.slowTimer = Math.max(0, player.slowTimer - dt);
     if (shakeTimer > 0) shakeTimer = Math.max(0, shakeTimer - dt);
     if (bannerTimer > 0) bannerTimer = Math.max(0, bannerTimer - dt);
     if (comboTimer > 0) { comboTimer = Math.max(0, comboTimer - dt); if (comboTimer === 0) combo = 0; }
-    energy = Math.min(100, energy + dt * 18);
+    energy = Math.min(100, energy + dt * 14);
 
     if (playerLaser.active) {
       playerLaser.timer -= dt;
@@ -534,12 +551,12 @@
       for (let i = beams.length - 1; i >= 0; i--) {
         const b = beams[i];
         if (b.x < lx + playerLaser.width && b.x + b.w > lx && b.y < player.y) {
-          combo += 1; maxCombo = Math.max(maxCombo, combo); comboTimer = 2.2;
-          const pts = 25 * getComboMultiplier();
-          const bonusCoins = 5;
+          combo += 1; maxCombo = Math.max(maxCombo, combo); comboTimer = 2.0;
+          const pts = 15 * getComboMultiplier();
+          const bonusCoins = 4;
           runCoins += bonusCoins; coins += bonusCoins; saveProgression();
           floorScore += pts; totalScore += pts;
-          spawnParticles(b.x + b.w / 2, b.y + b.h / 2, b.color, 9);
+          spawnParticles(b.x + b.w / 2, b.y + b.h / 2, b.color, 10);
           addPopup(b.x + b.w / 2, b.y, `+${pts}  +${bonusCoins}🪙`, "#fde047");
           beams.splice(i, 1);
         }
@@ -548,13 +565,13 @@
     }
 
     beamTimer -= dt;
-    if (beamTimer <= 0) { spawnBeam(); beamTimer = Math.max(0.22, 0.75 / Math.sqrt(mult)); }
+    if (beamTimer <= 0) { spawnBeam(); beamTimer = Math.max(0.16, 0.52 / Math.sqrt(mult)); }
 
     coinTimer -= dt;
-    if (coinTimer <= 0) { spawnCoinDrop(); coinTimer = 1.5 + Math.random() * 1.3; }
+    if (coinTimer <= 0) { spawnCoinDrop(); coinTimer = 1.8 + Math.random() * 1.4; }
 
     powerupTimer -= dt;
-    if (powerupTimer <= 0) { spawnPowerup(); powerupTimer = 7.5 + Math.random() * 4.5; }
+    if (powerupTimer <= 0) { spawnPowerup(); powerupTimer = 8.5 + Math.random() * 5.0; }
 
     laserTimer -= dt;
     if (laserTimer <= 0) { spawnLaserLane(); laserTimer = getLaserInterval(floor); }
@@ -564,10 +581,10 @@
       c.y += c.speed * dt;
       c.x += Math.sin(timeSec * 3.5 + c.phase) * 24 * dt;
       const dx = player.x - c.x, dy = player.y - c.y;
-      if (dx * dx + dy * dy < (player.r + c.r + 4) * (player.r + c.r + 4)) {
+      if (dx * dx + dy * dy < (player.r + c.r + 3) * (player.r + c.r + 3)) {
         runCoins += c.value; coins += c.value; saveProgression();
         sfx.coin();
-        spawnParticles(c.x, c.y, "#fde047", 9);
+        spawnParticles(c.x, c.y, "#fde047", 10);
         addPopup(c.x, c.y - 12, `+${c.value} 🪙`, "#fde047");
         coinDrops.splice(i, 1);
         continue;
@@ -584,7 +601,7 @@
 
     for (let i = beams.length - 1; i >= 0; i--) {
       const b = beams[i]; b.y += b.speed * dt;
-      if (circleRectHit(player.x, player.y, player.r * 0.82, b.x, b.y, b.w, b.h)) { damagePlayer(player.x, player.y); beams.splice(i, 1); continue; }
+      if (circleRectHit(player.x, player.y, player.r * 0.86, b.x, b.y, b.w, b.h)) { damagePlayer(player.x, player.y); beams.splice(i, 1); continue; }
       if (b.y > viewH + 80) beams.splice(i, 1);
     }
 
@@ -592,7 +609,7 @@
       const l = lasers[i]; l.timer -= dt;
       if (l.state === "warn" && l.timer <= 0) { l.state = "active"; l.timer = l.activeDuration; sfx.laserFire(); }
       else if (l.state === "active") {
-        if (!l.dealtDamage && circleRectHit(player.x, player.y, player.r * 0.85, l.x, l.y, l.w, l.h)) { l.dealtDamage = true; damagePlayer(player.x, player.y); }
+        if (!l.dealtDamage && circleRectHit(player.x, player.y, player.r * 0.88, l.x, l.y, l.w, l.h)) { l.dealtDamage = true; damagePlayer(player.x, player.y); }
         if (l.timer <= 0) lasers.splice(i, 1);
       }
     }
@@ -613,30 +630,33 @@
   function draw() {
     ctx.save();
     if (shakeTimer > 0) {
-      const mag = shakeTimer * 18;
+      const mag = shakeTimer * 20;
       ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
     }
 
     if (!bgCache || cachedFloor !== floor) buildBgCache();
     ctx.drawImage(bgCache, 0, 0, viewW, viewH);
 
-    // حركة رأسية خفيفة للشبكة
     ctx.strokeStyle = FLOOR_THEMES[(floor - 1) % FLOOR_THEMES.length].grid;
-    ctx.lineWidth = 1;
-    for (let y = -48 + gridOffset; y < viewH; y += 48) {
+    ctx.lineWidth = 1.1;
+    for (let y = -44 + gridOffset; y < viewH; y += 44) {
       ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(viewW, y); ctx.stroke();
     }
 
     for (const s of stars) {
-      ctx.fillStyle = `hsla(${s.hue}, 95%, 75%, 0.55)`;
+      ctx.fillStyle = `hsla(${s.hue}, 96%, 76%, 0.72)`;
       ctx.beginPath(); ctx.arc(s.x * viewW, s.y * viewH, s.r, 0, Math.PI * 2); ctx.fill();
     }
 
     for (const c of coinDrops) {
-      const pulse = 1 + Math.sin(timeSec * 8 + c.phase) * 0.08;
+      const pulse = 1 + Math.sin(timeSec * 8 + c.phase) * 0.09;
+      ctx.strokeStyle = "rgba(254, 240, 138, 0.6)";
+      ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.arc(c.x, c.y, (c.r + 5) * pulse, 0, Math.PI * 2); ctx.stroke();
+
       ctx.fillStyle = c.mega ? "#f97316" : "#eab308";
       ctx.strokeStyle = "#fef08a";
-      ctx.lineWidth = 2.5;
+      ctx.lineWidth = 2.6;
       ctx.beginPath(); ctx.arc(c.x, c.y, c.r * pulse, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       ctx.fillStyle = "#1e1b4b";
       ctx.font = "900 11px system-ui, sans-serif";
@@ -647,7 +667,7 @@
     for (const p of powerups) {
       const color = p.type === "shield" ? "#38bdf8" : p.type === "slow" ? "#c084fc" : "#34d399";
       const icon = p.type === "shield" ? "🛡️" : p.type === "slow" ? "⏳" : "🔋";
-      ctx.fillStyle = "rgba(15, 23, 42, 0.92)"; ctx.strokeStyle = color; ctx.lineWidth = 2.5;
+      ctx.fillStyle = "rgba(15, 23, 42, 0.94)"; ctx.strokeStyle = color; ctx.lineWidth = 2.6;
       ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       ctx.font = "16px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
       ctx.fillText(icon, p.x, p.y + 1);
@@ -655,13 +675,13 @@
 
     for (const l of lasers) {
       if (l.state === "warn") {
-        ctx.fillStyle = "rgba(244, 63, 94, 0.22)"; ctx.fillRect(l.x, l.y, l.w, l.h);
-        ctx.strokeStyle = "#fda4af"; ctx.lineWidth = 2; ctx.strokeRect(l.x, l.y, l.w, l.h);
+        ctx.fillStyle = "rgba(244, 63, 94, 0.25)"; ctx.fillRect(l.x, l.y, l.w, l.h);
+        ctx.strokeStyle = "#fda4af"; ctx.lineWidth = 2.4; ctx.strokeRect(l.x, l.y, l.w, l.h);
       } else {
         const grad = l.mode === "h"
           ? ctx.createLinearGradient(0, l.y, 0, l.y + l.h)
           : ctx.createLinearGradient(l.x, 0, l.x + l.w, 0);
-        grad.addColorStop(0, "rgba(244, 63, 94, 0.35)"); grad.addColorStop(0.5, "#ffffff"); grad.addColorStop(1, "rgba(244, 63, 94, 0.35)");
+        grad.addColorStop(0, "rgba(244, 63, 94, 0.45)"); grad.addColorStop(0.5, "#ffffff"); grad.addColorStop(1, "rgba(244, 63, 94, 0.45)");
         ctx.fillStyle = grad; ctx.fillRect(l.x, l.y, l.w, l.h);
       }
     }
@@ -669,54 +689,69 @@
     for (const b of beams) {
       ctx.fillStyle = b.color;
       ctx.beginPath(); ctx.roundRect(b.x, b.y, b.w, b.h, 9); ctx.fill();
-      ctx.fillStyle = "rgba(255,255,255,0.34)";
-      ctx.beginPath(); ctx.roundRect(b.x + 2, b.y + 2, Math.max(4, b.w - 4), 10, 6); ctx.fill();
+      ctx.strokeStyle = "rgba(255,255,255,0.45)";
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+      ctx.fillStyle = "rgba(255,255,255,0.42)";
+      ctx.beginPath(); ctx.roundRect(b.x + 2, b.y + 2, Math.max(4, b.w - 4), 12, 6); ctx.fill();
     }
 
     const skin = getActiveSkin();
+    const glowColor = skin.rainbow ? `hsl(${(timeSec * 180) % 360}, 95%, 62%)` : skin.glow;
+    const ringColor = skin.rainbow ? `hsl(${(timeSec * 180 + 120) % 360}, 90%, 50%)` : skin.ring;
+
     if (playerLaser.active) {
       const lx = player.x - playerLaser.width / 2;
       const grad = ctx.createLinearGradient(0, player.y, 0, 0);
-      grad.addColorStop(0, "#ffffff"); grad.addColorStop(0.35, skin.glow); grad.addColorStop(1, "rgba(56, 189, 248, 0.12)");
+      grad.addColorStop(0, "#ffffff"); grad.addColorStop(0.35, glowColor); grad.addColorStop(1, "rgba(56, 189, 248, 0.14)");
       ctx.fillStyle = grad; ctx.fillRect(lx, 0, playerLaser.width, player.y);
     }
 
     for (let i = player.trail.length - 1; i >= 0; i--) {
       const t = player.trail[i];
-      ctx.globalAlpha = (1 - i / player.trail.length) * 0.28;
-      ctx.fillStyle = skin.glow;
-      ctx.beginPath(); ctx.arc(t.x, t.y, player.r * (0.85 - i * 0.05), 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = (1 - i / player.trail.length) * 0.34;
+      ctx.fillStyle = glowColor;
+      ctx.beginPath(); ctx.arc(t.x, t.y, player.r * (0.88 - i * 0.045), 0, Math.PI * 2); ctx.fill();
     }
     ctx.globalAlpha = 1;
 
     const blink = player.invulnTimer > 0 && Math.floor(player.invulnTimer * 18) % 2 === 0;
     if (!blink) {
-      // حلقة مدارية خفيفة حول الكورة
-      const orbitAngle = timeSec * 4.2;
-      const ox = player.x + Math.cos(orbitAngle) * (player.r + 7);
-      const oy = player.y + Math.sin(orbitAngle) * (player.r + 7);
-      ctx.fillStyle = skin.glow;
-      ctx.beginPath(); ctx.arc(ox, oy, 3.6, 0, Math.PI * 2); ctx.fill();
+      // هالة خارجية Ultra 3x
+      const halo = ctx.createRadialGradient(player.x, player.y, player.r * 0.6, player.x, player.y, player.r * 2.1);
+      halo.addColorStop(0, glowColor + "66");
+      halo.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = halo;
+      ctx.beginPath(); ctx.arc(player.x, player.y, player.r * 2.1, 0, Math.PI * 2); ctx.fill();
 
-      ctx.strokeStyle = skin.glow;
-      ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.arc(player.x, player.y, player.r + 3.5, 0, Math.PI * 2); ctx.stroke();
+      // حلقتان مداريتان متعاكستان
+      const a1 = timeSec * 5.2;
+      const a2 = -timeSec * 3.8;
+      ctx.fillStyle = glowColor;
+      ctx.beginPath(); ctx.arc(player.x + Math.cos(a1) * (player.r + 8), player.y + Math.sin(a1) * (player.r + 8), 4.2, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = ringColor;
+      ctx.beginPath(); ctx.arc(player.x + Math.cos(a2) * (player.r + 8), player.y + Math.sin(a2) * (player.r + 8), 3.4, 0, Math.PI * 2); ctx.fill();
+
+      ctx.strokeStyle = glowColor;
+      ctx.lineWidth = 3.4;
+      ctx.beginPath(); ctx.arc(player.x, player.y, player.r + 4, 0, Math.PI * 2); ctx.stroke();
 
       const orb = ctx.createRadialGradient(player.x - 5, player.y - 5, 2, player.x, player.y, player.r);
       orb.addColorStop(0, skin.color);
-      orb.addColorStop(1, skin.ring);
+      orb.addColorStop(1, ringColor);
       ctx.fillStyle = orb;
       ctx.beginPath(); ctx.arc(player.x, player.y, player.r, 0, Math.PI * 2); ctx.fill();
 
       if (player.hasShield) {
-        ctx.strokeStyle = "#7dd3fc"; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.arc(player.x, player.y, player.r + 10, 0, Math.PI * 2); ctx.stroke();
+        const pulseR = player.r + 11 + Math.sin(timeSec * 9) * 2;
+        ctx.strokeStyle = "#7dd3fc"; ctx.lineWidth = 3.4;
+        ctx.beginPath(); ctx.arc(player.x, player.y, pulseR, 0, Math.PI * 2); ctx.stroke();
       }
     }
 
     for (const p of particles) {
       ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
-      ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(p.x, p.y, 3.6, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(p.x, p.y, 4, 0, Math.PI * 2); ctx.fill();
     }
     ctx.globalAlpha = 1;
 
@@ -729,12 +764,12 @@
 
     if (combo >= 2 || player.slowTimer > 0) {
       const txt = [player.slowTimer > 0 ? `⏳ ${player.slowTimer.toFixed(1)}s` : "", combo >= 2 ? `🔥 x${getComboMultiplier()}` : ""].filter(Boolean).join("  |  ");
-      ctx.fillStyle = "rgba(15, 23, 42, 0.82)"; ctx.beginPath(); ctx.roundRect(viewW / 2 - 75, 26, 150, 26, 999); ctx.fill();
+      ctx.fillStyle = "rgba(15, 23, 42, 0.85)"; ctx.beginPath(); ctx.roundRect(viewW / 2 - 75, 26, 150, 26, 999); ctx.fill();
       ctx.fillStyle = "#e0f2fe"; ctx.font = "700 12px system-ui, sans-serif"; ctx.fillText(txt, viewW / 2, 39);
     }
 
     if (bannerTimer > 0) {
-      ctx.fillStyle = "rgba(7, 12, 28, 0.9)"; ctx.beginPath(); ctx.roundRect(viewW / 2 - 150, viewH / 2 - 40, 300, 80, 16); ctx.fill();
+      ctx.fillStyle = "rgba(7, 12, 28, 0.92)"; ctx.beginPath(); ctx.roundRect(viewW / 2 - 150, viewH / 2 - 40, 300, 80, 16); ctx.fill();
       ctx.fillStyle = "#f8fafc"; ctx.font = "800 22px system-ui, sans-serif"; ctx.fillText(`الدور ${floor}`, viewW / 2, viewH / 2);
     }
 
