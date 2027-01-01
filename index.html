@@ -70,6 +70,7 @@
       border-radius: 999px;
       background: rgba(255, 255, 255, 0.06);
       border: 1px solid rgba(255, 255, 255, 0.06);
+      white-space: nowrap;
     }
 
     .hearts {
@@ -106,6 +107,10 @@
       white-space: nowrap;
     }
 
+    #sound-btn {
+      flex-shrink: 0;
+    }
+
     #sound-btn:active,
     .music-btn:active {
       transform: scale(0.96);
@@ -116,6 +121,7 @@
       align-items: center;
       gap: 5px;
       flex-wrap: nowrap;
+      min-width: 0;
     }
 
     #track-name {
@@ -247,38 +253,47 @@
       }
 
       #hud {
-        padding: 6px 8px;
+        padding: 5px 7px;
         border-radius: 12px;
         font-size: 11px;
-        gap: 4px;
+        gap: 5px;
       }
 
       .hud-group {
         gap: 4px;
         width: 100%;
+        flex-wrap: nowrap;
         justify-content: space-between;
+        align-items: center;
       }
 
       .hud-item {
-        padding: 3px 7px;
+        padding: 3px 6px;
         gap: 3px;
       }
 
       .energy-bar {
-        width: 44px;
+        width: 36px;
         height: 7px;
+      }
+
+      .music-bar {
+        flex: 1 1 auto;
+        min-width: 0;
+        gap: 4px;
       }
 
       #sound-btn,
       .music-btn {
-        padding: 4px 8px;
+        padding: 4px 7px;
         font-size: 11px;
         border-radius: 8px;
       }
 
       #track-name {
-        max-width: 78px;
+        max-width: 58px;
         font-size: 10px;
+        padding: 2px 5px;
       }
 
       #stage-wrap {
@@ -441,7 +456,7 @@
     });
 
     bgm.addEventListener("ended", () => {
-      if (!tracks.length) return;
+      if (!tracks.l ength) return;
       currentIdx = (currentIdx + 1) % tracks.length;
       playCurrentTrack();
     });
