@@ -45,7 +45,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 6px;
-      background: rgba(10, 16, 34, 0.94);
+      background: rgba(10, 16, 34, 0.96);
       border: 1px solid rgba(125, 211, 252, 0.24);
       border-radius: 14px;
       padding: 7px 12px;
@@ -53,6 +53,7 @@
       font-weight: 700;
       z-index: 10;
       flex-shrink: 0;
+      overflow: hidden;
     }
 
     .hud-group {
@@ -60,6 +61,7 @@
       flex-wrap: wrap;
       align-items: center;
       gap: 6px;
+      min-width: 0;
     }
 
     .hud-item {
@@ -71,6 +73,7 @@
       background: rgba(255, 255, 255, 0.06);
       border: 1px solid rgba(255, 255, 255, 0.06);
       white-space: nowrap;
+      flex-shrink: 0;
     }
 
     .hearts {
@@ -105,9 +108,6 @@
       font-weight: 700;
       cursor: pointer;
       white-space: nowrap;
-    }
-
-    #sound-btn {
       flex-shrink: 0;
     }
 
@@ -253,18 +253,28 @@
       }
 
       #hud {
-        padding: 5px 7px;
+        display: grid;
+        grid-template-columns: 1fr;
+        padding: 6px 8px;
         border-radius: 12px;
         font-size: 11px;
-        gap: 5px;
+        gap: 6px;
       }
 
-      .hud-group {
-        gap: 4px;
-        width: 100%;
+      .hud-group:first-child {
+        display: flex;
         flex-wrap: nowrap;
         justify-content: space-between;
+        gap: 4px;
+        width: 100%;
+      }
+
+      .hud-group:last-child {
+        display: grid;
+        grid-template-columns: auto 1fr auto;
         align-items: center;
+        gap: 6px;
+        width: 100%;
       }
 
       .hud-item {
@@ -273,27 +283,24 @@
       }
 
       .energy-bar {
-        width: 36px;
+        width: 42px;
         height: 7px;
       }
 
       .music-bar {
-        flex: 1 1 auto;
-        min-width: 0;
-        gap: 4px;
+        justify-content: center;
+        gap: 5px;
+      }
+
+      #track-name {
+        display: none;
       }
 
       #sound-btn,
       .music-btn {
-        padding: 4px 7px;
+        padding: 5px 8px;
         font-size: 11px;
         border-radius: 8px;
-      }
-
-      #track-name {
-        max-width: 58px;
-        font-size: 10px;
-        padding: 2px 5px;
       }
 
       #stage-wrap {
@@ -405,7 +412,9 @@
       const file = tracks[currentIdx];
       currentUrl = URL.createObjectURL(file);
       bgm.src = currentUrl;
-      trackNameEl.textContent = file.name.replace(/\.[^/.]+$/, "");
+      const cleanName = file.name.replace(/\.[^/.]+$/, "");
+      trackNameEl.textContent = cleanName;
+      trackNameEl.title = cleanName;
       wasPlaying = true;
       if (!isMutedByHud()) {
         bgm.play().catch(() => {});
@@ -456,7 +465,7 @@
     });
 
     bgm.addEventListener("ended", () => {
-      if (!tracks.l ength) return;
+      if (!tracks.length) return;
       currentIdx = (currentIdx + 1) % tracks.length;
       playCurrentTrack();
     });
