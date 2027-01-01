@@ -10,6 +10,7 @@
   const energyFillEl = document.getElementById("energy-fill");
   const energyTextEl = document.getElementById("energy-text");
   const soundBtn = document.getElementById("sound-btn");
+  const pauseBtn = document.getElementById("pause-btn");
 
   const btnLeft = document.getElementById("btn-left");
   const btnRight = document.getElementById("btn-right");
@@ -17,11 +18,78 @@
   const overlayTitle = document.getElementById("overlay-title");
   const overlayMsg = document.getElementById("overlay-msg");
   const startBtn = document.getElementById("start-btn");
+  const resumeBtn = document.getElementById("resume-btn");
+  const homeBtn = document.getElementById("home-btn");
+  const shopPanel = document.getElementById("shop-panel");
+  const coinsCountEl = document.getElementById("coins-count");
 
   const BEST_KEY = "dodge_blocks_neon_best_v6";
+  const COINS_KEY = "dodge_blocks_coins_v1";
+  const SKIN_KEY = "dodge_blocks_skin_v1";
+  const OWNED_SKINS_KEY = "dodge_blocks_owned_skins_v1";
+
+  const SKINS = [
+    { id: "classic", name: "نيون أبيض", color: "#f8fafc", glow: "#38bdf8", price: 0 },
+    { id: "gold", name: "ذهبي ملكي", color: "#fde047", glow: "#f59e0b", price: 150 },
+    { id: "emerald", name: "زمردي", color: "#6ee7b7", glow: "#10b981", price: 300 },
+    { id: "plasma", name: "بلازما", color: "#f9a8d4", glow: "#ec4899", price: 500 }
+  ];
 
   let bestScore = Number(localStorage.getItem(BEST_KEY) || 0);
+  let coins = Number(localStorage.getItem(COINS_KEY) || 0);
+  let ownedSkins = JSON.parse(localStorage.getItem(OWNED_SKINS_KEY) || '["classic"]');
+  let activeSkinId = localStorage.getItem(SKIN_KEY) || "classic";
+  if (!ownedSkins.includes("classic")) ownedSkins.push("classic");
+
   bestEl.textContent = String(bestScore);
+  if (coinsCountEl) coinsCountEl.textContent = String(coins);
+
+  function getActiveSkin() {
+    return SKINS.find((s) => s.id === activeSkinId) || SKINS[0];
+  }
+
+  function saveProgression() {
+    localStorage.setItem(COINS_KEY, String(coins));
+    localStorage.setItem(OWNED_SKINS_KEY, JSON.stringify(ownedSkins));
+    localStorage.setItem(SKIN_KEY, activeSkinId);
+    if (coinsCountEl) coinsCountEl.textContent = String(coins);
+  }
+
+  function renderShop() {
+    if (!shopPanel) return;
+    shopPanel.innerHTML = "";
+    for (const skin of SKINS) {
+      const owned = ownedSkins.includes(skin.id);
+      const selected = activeSkinId === skin.id;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "shop-item" + (selected ? " active" : "");
+      btn.innerHTML = `
+        <span class="skin-dot" style="background:${skin.color};box-shadow:0 0 10px ${skin.glow}"></span>
+        <span>${skin.name}</span>
+        <small>${selected ? "مفعل" : owned ? "اختيار" : `${skin.price} عملة`}</small>
+      `;
+      btn.addEventListener("click", () => {
+        if (owned) {
+          activeSkinId = skin.id;
+          saveProgression();
+          renderShop();
+          draw();
+        } else if (coins >= skin.price) {
+          coins -= skin.price;
+          ownedSkins.push(skin.id);
+          activeSkinId = skin.id;
+          saveProgression();
+          sfx.powerup();
+          renderShop();
+          draw();
+        } else {
+          sfx.hit();
+        }
+      });
+      shopPanel.appendChild(btn);
+    }
+  }
 
   // Audio synthesizer (Web Audio API)
   let audioCtx = null;
@@ -149,10 +217,12 @@
   let lasers = [];
   let powerups = [];
   let particles = [];
+  let popups = [];
   const MAX_PARTICLES = 90;
 
   let floorScore = 0;
   let totalScore = 0;
+  let runCoins = 0;
   let floor = 1;
   let lives = 3;
   let energy = 100;
@@ -191,6 +261,11 @@
 
   function getLaserInterval(f) {
     return Math.max(25, 60 - (f - 1) * 5);
+  }
+
+  function addPopup(x, y, text, color = "#fde047") {
+    if (popups.length > 24) popups.shift();
+    popups.push({ x, y, text, color, life: 0.75, maxLife: 0.75 });
   }
 
   function syncHud() {
@@ -248,9 +323,11 @@
     lasers = [];
     powerups = [];
     particles = [];
+    popups = [];
 
     floorScore = 0;
     totalScore = 0;
+    runCoins = 0;
     floor = 1;
     lives = 3;
     energy = 100;
@@ -267,10 +344,48 @@
     syncHud();
   }
 
+  function setPaused(nextPaused) {
+    if (!running) return;
+    paused = nextPaused;
+    if (paused) {
+      window.__dodgeMusic?.pause(true);
+      overlayTitle.textContent = "إيقاف مؤقت";
+      overlayMsg.textContent = `الدور ${floor} — النقاط: ${Math.floor(totalScore)} — عملات الجولة: ${runCoins}`;
+      startBtn.textContent = "إعادة الجولة";
+      resumeBtn?.classList.remove("hidden");
+      homeBtn?.classList.remove("hidden");
+      overlay.classList.remove("hidden");
+    } else {
+      overlay.classList.add("hidden");
+      resumeBtn?.classList.add("hidden");
+      homeBtn?.classList.add("hidden");
+      if (soundEnabled && window.__dodgeMusic?.hasTracks) {
+        window.__dodgeMusic.resume();
+      }
+      lastTime = performance.now();
+      requestAnimationFrame(loop);
+    }
+  }
+
+  function goHome() {
+    running = false;
+    paused = false;
+    window.__dodgeMusic?.pause(true);
+    renderShop();
+    overlayTitle.textContent = "DodgeBlocks";
+    overlayMsg.textContent = "تفادى أشعة الليزر والكتل. كل 1000 نقطة دور جديد — ومن الدور الثاني السرعة بتنفجر!";
+    startBtn.textContent = "ابدأ اللعب";
+    resumeBtn?.classList.add("hidden");
+    homeBtn?.classList.add("hidden");
+    overlay.classList.remove("hidden");
+  }
+
   function startGame() {
     ensureAudio();
     resetGame();
     running = true;
+    resumeBtn?.classList.add("hidden");
+    homeBtn?.classList.add("hidden");
     overlay.classList.add("hidden");
     if (soundEnabled && window.__dodgeMusic?.hasTracks) {
       window.__dodgeMusic.resume();
@@ -281,16 +396,21 @@
 
   function gameOver() {
     running = false;
+    paused = false;
     window.__dodgeMusic?.pause(true);
     const finalScore = Math.floor(totalScore);
     if (finalScore > bestScore) {
       bestScore = finalScore;
       localStorage.setItem(BEST_KEY, String(bestScore));
     }
+    saveProgression();
+    renderShop();
     syncHud();
     overlayTitle.textContent = "انتهت الجولة";
-    overlayMsg.textContent = `وصلت للدور ${floor} — نقاط الدور: ${Math.floor(floorScore)} — الإجمالي: ${finalScore} — أعلى Combo: ${maxCombo} — الأعلى: ${Math.floor(bestScore)}`;
+    overlayMsg.textContent = `الدور ${floor} — الإجمالي: ${finalScore} — عملات مكتسبة: +${runCoins} — أعلى Combo: ${maxCombo} — الأعلى: ${Math.floor(bestScore)}`;
     startBtn.textContent = "إعادة اللعب";
+    resumeBtn?.classList.add("hidden");
+    homeBtn?.classList.remove("hidden");
     overlay.classList.remove("hidden");
   }
 
@@ -306,6 +426,7 @@
       shakeTimer = 0.14;
       sfx.shieldBreak();
       spawnParticles(x, y, "#38bdf8", 16);
+      addPopup(x, y - 16, "درع!", "#38bdf8");
       syncHud();
       return;
     }
@@ -328,25 +449,22 @@
     const type = types[Math.floor(Math.random() * types.length)];
     const r = 16;
     const x = 28 + Math.random() * Math.max(40, viewW - 56);
-    powerups.push({
-      type,
-      x,
-      y: -r,
-      r,
-      speed: 120 + Math.random() * 45
-    });
+    powerups.push({ type, x, y: -r, r, speed: 120 + Math.random() * 45 });
   }
 
   function applyPowerup(type) {
     sfx.powerup();
     if (type === "shield") {
       player.hasShield = true;
+      addPopup(player.x, player.y - 20, "🛡️ درع", "#38bdf8");
       spawnParticles(player.x, player.y, "#38bdf8", 14);
     } else if (type === "slow") {
       player.slowTimer = 3.5;
+      addPopup(player.x, player.y - 20, "⏳ تباطؤ", "#a78bfa");
       spawnParticles(player.x, player.y, "#a78bfa", 14);
     } else if (type === "energy") {
       energy = Math.min(100, energy + 40);
+      addPopup(player.x, player.y - 20, "🔋 +40%", "#34d399");
       spawnParticles(player.x, player.y, "#34d399", 14);
     }
     syncHud();
@@ -364,11 +482,7 @@
       : ["#38bdf8", "#818cf8", "#f472b6"];
 
     beams.push({
-      x,
-      y: -h,
-      w,
-      h,
-      speed,
+      x, y: -h, w, h, speed,
       color: palette[Math.floor(Math.random() * palette.length)]
     });
   }
@@ -378,31 +492,11 @@
     if (isHorizontal) {
       const h = 18;
       const y = Math.max(120, Math.min(viewH - 140, player.y - 45 - Math.random() * 140));
-      lasers.push({
-        mode: "h",
-        x: 0,
-        y,
-        w: viewW,
-        h,
-        state: "warn",
-        timer: 0.85,
-        activeDuration: 0.45,
-        dealtDamage: false
-      });
+      lasers.push({ mode: "h", x: 0, y, w: viewW, h, state: "warn", timer: 0.85, activeDuration: 0.45, dealtDamage: false });
     } else {
       const w = floor >= 2 ? 32 + Math.random() * 18 : 28;
       const x = 24 + Math.random() * Math.max(40, viewW - 48 - w);
-      lasers.push({
-        mode: "v",
-        x,
-        y: 0,
-        w,
-        h: viewH,
-        state: "warn",
-        timer: 0.9,
-        activeDuration: 0.5,
-        dealtDamage: false
-      });
+      lasers.push({ mode: "v", x, y: 0, w, h: viewH, state: "warn", timer: 0.9, activeDuration: 0.5, dealtDamage: false });
     }
     sfx.laserWarn();
   }
@@ -440,6 +534,10 @@
       bannerTimer = 1.6;
       lives = Math.min(3, lives + 1);
       energy = 100;
+      runCoins += 25;
+      coins += 25;
+      saveProgression();
+      addPopup(viewW / 2, viewH / 2 - 60, "+25 عملة", "#fde047");
       sfx.levelUp();
     }
 
@@ -475,17 +573,19 @@
           combo += 1;
           maxCombo = Math.max(maxCombo, combo);
           comboTimer = 2.2;
-          const pts = 25 * getComboMultiplier();
-          spawnParticles(b.x + b.w / 2, b.y + b.h / 2, b.color, 10);
+          const multCombo = getComboMultiplier();
+          const pts = 25 * multCombo;
+          runCoins += 2;
+          coins += 2;
           floorScore += pts;
           totalScore += pts;
+          spawnParticles(b.x + b.w / 2, b.y + b.h / 2, b.color, 10);
+          addPopup(b.x + b.w / 2, b.y, `+${pts}${multCombo > 1 ? ` x${multCombo}` : ""}`, "#38bdf8");
           beams.splice(i, 1);
         }
       }
 
-      if (playerLaser.timer <= 0) {
-        playerLaser.active = false;
-      }
+      if (playerLaser.timer <= 0) playerLaser.active = false;
     }
 
     beamTimer -= dt;
@@ -533,7 +633,6 @@
     for (let i = lasers.length - 1; i >= 0; i--) {
       const l = lasers[i];
       l.timer -= dt;
-
       if (l.state === "warn" && l.timer <= 0) {
         l.state = "active";
         l.timer = l.activeDuration;
@@ -553,6 +652,13 @@
       p.y += p.vy * dt;
       p.life -= dt;
       if (p.life <= 0) particles.splice(i, 1);
+    }
+
+    for (let i = popups.length - 1; i >= 0; i--) {
+      const pop = popups[i];
+      pop.y -= 36 * dt;
+      pop.life -= dt;
+      if (pop.life <= 0) popups.splice(i, 1);
     }
 
     syncHud();
@@ -588,7 +694,6 @@
       ctx.fill();
     }
 
-    // Power-ups (بدون shadowBlur ثقيل)
     for (const p of powerups) {
       const color = p.type === "shield" ? "#38bdf8" : p.type === "slow" ? "#a78bfa" : "#34d399";
       const icon = p.type === "shield" ? "🛡️" : p.type === "slow" ? "⏳" : "🔋";
@@ -635,11 +740,12 @@
       ctx.fill();
     }
 
+    const activeSkin = getActiveSkin();
     if (playerLaser.active) {
       const lx = player.x - playerLaser.width / 2;
       const grad = ctx.createLinearGradient(0, player.y, 0, 0);
       grad.addColorStop(0, "#ffffff");
-      grad.addColorStop(0.35, "#38bdf8");
+      grad.addColorStop(0.35, activeSkin.glow);
       grad.addColorStop(1, "rgba(56, 189, 248, 0.15)");
       ctx.fillStyle = grad;
       ctx.fillRect(lx, 0, playerLaser.width, player.y);
@@ -647,7 +753,7 @@
 
     const blink = player.invulnTimer > 0 && Math.floor(player.invulnTimer * 18) % 2 === 0;
     if (!blink) {
-      ctx.fillStyle = "#f8fafc";
+      ctx.fillStyle = activeSkin.color;
       ctx.beginPath();
       ctx.arc(player.x, player.y, player.r, 0, Math.PI * 2);
       ctx.fill();
@@ -670,7 +776,15 @@
     }
     ctx.globalAlpha = 1;
 
-    // Active status chips
+    ctx.font = "800 14px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    for (const pop of popups) {
+      ctx.globalAlpha = Math.max(0, pop.life / pop.maxLife);
+      ctx.fillStyle = pop.color;
+      ctx.fillText(pop.text, pop.x, pop.y);
+    }
+    ctx.globalAlpha = 1;
+
     const badges = [];
     if (player.hasShield) badges.push("🛡️ درع مفعل");
     if (player.slowTimer > 0) badges.push(`⏳ تباطؤ ${player.slowTimer.toFixed(1)}s`);
@@ -716,14 +830,14 @@
   }
 
   function loop(now) {
-    if (!running) return;
+    if (!running || paused) return;
     const dt = Math.min(0.05, (now - lastTime) / 1000);
     lastTime = now;
 
     update(dt);
     draw();
 
-    if (running) requestAnimationFrame(loop);
+    if (running && !paused) requestAnimationFrame(loop);
   }
 
   window.addEventListener("keydown", (e) => {
@@ -740,7 +854,7 @@
       firePlayerLaser();
     }
     if (e.key === "p" || e.key === "P") {
-      if (running) paused = !paused;
+      if (running) setPaused(!paused);
     }
     if (e.key === "m" || e.key === "M") {
       soundBtn.click();
@@ -785,8 +899,12 @@
   bindBtn(btnRight, "right");
 
   startBtn.addEventListener("click", startGame);
+  resumeBtn?.addEventListener("click", () => setPaused(false));
+  homeBtn?.addEventListener("click", goHome);
+  pauseBtn?.addEventListener("click", () => setPaused(!paused));
   window.addEventListener("resize", resizeCanvas);
 
+  renderShop();
   resizeCanvas();
   syncHud();
   draw();
