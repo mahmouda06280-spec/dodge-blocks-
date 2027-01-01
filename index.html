@@ -115,7 +115,7 @@
       display: block;
     }
 
-    /* شريط طاقة نحيف أعلى الكانفاس */
+    /* شريط تقدم الدور أعلى الكانفاس */
     #energy-strip {
       position: absolute;
       top: 10px;
@@ -132,11 +132,36 @@
 
     #energy-fill {
       height: 100%;
-      width: 100%;
+      width: 0%;
       background: linear-gradient(90deg, #22d3ee, #34d399);
+      transition: width 0.08s linear;
     }
 
     #energy-text { display: none; }
+
+    /* إشعار علوي عند التقاط الأدوات */
+    #powerup-toast {
+      position: absolute;
+      top: 26px;
+      left: 50%;
+      transform: translateX(-50%) translateY(0);
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(56, 189, 248, 0.5);
+      color: #f8fafc;
+      font-size: 13px;
+      font-weight: 800;
+      z-index: 15;
+      pointer-events: none;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+
+    #powerup-toast.fade-out {
+      opacity: 0;
+      transform: translateX(-50%) translateY(-8px);
+    }
 
     /* زر ليزر عائم للموبايل */
     #fab-laser {
@@ -158,6 +183,7 @@
     #fab-laser.active { transform: scale(0.92); filter: brightness(1.2); }
 
     .in-menu #energy-strip,
+    .in-menu #powerup-toast,
     .in-menu #fab-laser,
     .in-menu #pause-btn {
       display: none;
@@ -536,8 +562,9 @@
     <main id="arena">
       <div id="energy-strip">
         <div id="energy-fill"></div>
-        <span id="energy-text">100%</span>
+        <span id="energy-text">0%</span>
       </div>
+      <div id="powerup-toast" class="hidden" aria-live="polite"></div>
       <canvas id="game"></canvas>
       <button id="fab-laser" type="button" aria-label="إطلاق ليزر">⚡</button>
     </main>
