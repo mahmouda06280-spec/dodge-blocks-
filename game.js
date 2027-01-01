@@ -1,6 +1,6 @@
 (() => {
   const canvas = document.getElementById("game");
-  const ctx = canvas.getContext("2d");
+  const ctx = canvas.getContext("2d", { alpha: false });
 
   const appEl = document.getElementById("app");
   const menuScreen = document.getElementById("menu-screen");
@@ -30,10 +30,21 @@
   const OWNED_SKINS_KEY = "dodge_blocks_owned_skins_v1";
 
   const SKINS = [
-    { id: "classic", name: "نيون أبيض", color: "#f8fafc", glow: "#38bdf8", price: 0 },
-    { id: "gold", name: "ذهبي ملكي", color: "#fde047", glow: "#f59e0b", price: 150 },
-    { id: "emerald", name: "زمردي", color: "#6ee7b7", glow: "#10b981", price: 300 },
-    { id: "plasma", name: "بلازما", color: "#f9a8d4", glow: "#ec4899", price: 500 }
+    { id: "classic", name: "نيون أبيض", color: "#ffffff", ring: "#38bdf8", glow: "#38bdf8", price: 0 },
+    { id: "cyan", name: "محيط سماوي", color: "#67e8f9", ring: "#0284c7", glow: "#22d3ee", price: 60 },
+    { id: "gold", name: "ذهبي ملكي", color: "#fef08a", ring: "#f59e0b", glow: "#facc15", price: 120 },
+    { id: "emerald", name: "زمردي حيوي", color: "#a7f3d0", ring: "#059669", glow: "#34d399", price: 180 },
+    { id: "plasma", name: "وردي بلازما", color: "#fbcfe8", ring: "#db2777", glow: "#f472b6", price: 240 },
+    { id: "solar", name: "بركاني", color: "#fed7aa", ring: "#ea580c", glow: "#fb923c", price: 320 },
+    { id: "violet", name: "بنفسجي ملكي", color: "#e9d5ff", ring: "#7c3aed", glow: "#a78bfa", price: 420 },
+    { id: "aurora", name: "شفق قطبي", color: "#ccfbf1", ring: "#06b6d4", glow: "#2dd4bf", price: 550 }
+  ];
+
+  const FLOOR_THEMES = [
+    { top: "#0b2447", mid: "#19376d", bot: "#060c1f", grid: "rgba(56, 189, 248, 0.16)", orbA: "rgba(34, 211, 238, 0.24)", orbB: "rgba(167, 139, 250, 0.18)" },
+    { top: "#2b1055", mid: "#4c1d95", bot: "#0c071d", grid: "rgba(244, 114, 182, 0.16)", orbA: "rgba(251, 113, 133, 0.24)", orbB: "rgba(56, 189, 248, 0.18)" },
+    { top: "#064e3b", mid: "#0f766e", bot: "#04181a", grid: "rgba(52, 211, 153, 0.16)", orbA: "rgba(250, 204, 21, 0.22)", orbB: "rgba(34, 211, 238, 0.18)" },
+    { top: "#4a154b", mid: "#831843", bot: "#140718", grid: "rgba(251, 191, 36, 0.16)", orbA: "rgba(244, 114, 182, 0.26)", orbB: "rgba(251, 146, 60, 0.2)" }
   ];
 
   let bestScore = Number(localStorage.getItem(BEST_KEY) || 0);
@@ -67,7 +78,7 @@
       btn.className = "shop-item" + (selected ? " active" : "");
       btn.innerHTML = `
         <span class="skin-left">
-          <span class="skin-dot" style="background:${skin.color};box-shadow:0 0 10px ${skin.glow}"></span>
+          <span class="skin-dot" style="background:radial-gradient(circle at 35% 35%, ${skin.color}, ${skin.ring});box-shadow:0 0 10px ${skin.glow}"></span>
           <span>${skin.name}</span>
         </span>
         <span>${selected ? "مفعل" : owned ? "اختيار" : `${skin.price} 🪙`}</span>
@@ -76,13 +87,14 @@
         if (owned) {
           activeSkinId = skin.id;
           saveProgression();
+          sfx.powerup();
           renderShop();
         } else if (coins >= skin.price) {
           coins -= skin.price;
           ownedSkins.push(skin.id);
           activeSkinId = skin.id;
           saveProgression();
-          sfx.powerup();
+          sfx.levelUp();
           renderShop();
         } else {
           sfx.hit();
@@ -136,6 +148,7 @@
     playerShot: () => playTone({ freq: 980, endFreq: 260, duration: 0.18, type: "sawtooth", gain: 0.055 }),
     hit: () => playTone({ freq: 190, endFreq: 55, duration: 0.28, type: "sawtooth", gain: 0.11 }),
     shieldBreak: () => playTone({ freq: 340, endFreq: 120, duration: 0.22, type: "triangle", gain: 0.09 }),
+    coin: () => playTone({ freq: 1046.5, endFreq: 1318.5, duration: 0.09, type: "triangle", gain: 0.075 }),
     powerup: () => {
       playTone({ freq: 587.33, duration: 0.09, type: "sine", gain: 0.08 });
       setTimeout(() => playTone({ freq: 880, duration: 0.14, type: "sine", gain: 0.08 }), 75);
@@ -158,11 +171,13 @@
 
   let viewW = 800;
   let viewH = 520;
+  let cachedFloor = -1;
+  let bgCache = null;
 
   const player = {
     x: 400,
     y: 450,
-    r: 15,
+    r: 16,
     baseSpeed: 440,
     invulnTimer: 0,
     hasShield: false,
@@ -172,10 +187,42 @@
 
   let playerLaser = { active: false, timer: 0, duration: 0.24, width: 16, cost: 10 };
 
+  function buildBgCache() {
+    const off = document.createElement("canvas");
+    off.width = Math.max(1, Math.round(viewW));
+    off.height = Math.max(1, Math.round(viewH));
+    const octx = off.getContext("2d");
+
+    const theme = FLOOR_THEMES[(floor - 1) % FLOOR_THEMES.length];
+    const grad = octx.createLinearGradient(0, 0, 0, viewH);
+    grad.addColorStop(0, theme.top);
+    grad.addColorStop(0.55, theme.mid);
+    grad.addColorStop(1, theme.bot);
+    octx.fillStyle = grad;
+    octx.fillRect(0, 0, viewW, viewH);
+
+    octx.fillStyle = theme.orbA;
+    octx.beginPath(); octx.arc(viewW * 0.22, viewH * 0.22, Math.min(viewW, viewH) * 0.36, 0, Math.PI * 2); octx.fill();
+    octx.fillStyle = theme.orbB;
+    octx.beginPath(); octx.arc(viewW * 0.8, viewH * 0.32, Math.min(viewW, viewH) * 0.32, 0, Math.PI * 2); octx.fill();
+
+    octx.strokeStyle = theme.grid;
+    octx.lineWidth = 1;
+    for (let x = 0; x <= viewW; x += 48) {
+      octx.beginPath(); octx.moveTo(x, 0); octx.lineTo(x, viewH); octx.stroke();
+    }
+    for (let y = 0; y <= viewH; y += 48) {
+      octx.beginPath(); octx.moveTo(0, y); octx.lineTo(viewW, y); octx.stroke();
+    }
+
+    bgCache = off;
+    cachedFloor = floor;
+  }
+
   function resizeCanvas() {
     const rect = canvas.getBoundingClientRect();
     const isMobile = window.matchMedia("(max-width: 720px)").matches;
-    const dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1.25 : 1.75);
     viewW = Math.max(320, rect.width);
     viewH = Math.max(320, rect.height);
     canvas.width = Math.round(viewW * dpr);
@@ -183,16 +230,27 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     player.y = viewH - 64;
     player.x = Math.min(Math.max(player.r + 12, player.x), viewW - player.r - 12);
+    buildBgCache();
   }
+
+  const stars = Array.from({ length: 34 }, () => ({
+    x: Math.random(),
+    y: Math.random(),
+    r: 1.1 + Math.random() * 1.9,
+    speed: 0.03 + Math.random() * 0.07,
+    hue: [190, 270, 330, 48, 155][Math.floor(Math.random() * 5)]
+  }));
 
   let beams = [];
   let lasers = [];
   let powerups = [];
+  let coinDrops = [];
   let particles = [];
   let popups = [];
-  const MAX_PARTICLES = 85;
+  const MAX_PARTICLES = 75;
 
   let gridOffset = 0;
+  let timeSec = 0;
   let floorScore = 0;
   let totalScore = 0;
   let runCoins = 0;
@@ -208,6 +266,7 @@
   let beamTimer = 0;
   let laserTimer = 0;
   let powerupTimer = 0;
+  let coinTimer = 0;
   let bannerTimer = 0;
   let shakeTimer = 0;
 
@@ -227,8 +286,8 @@
   function getLaserInterval(f) { return Math.max(25, 60 - (f - 1) * 5); }
 
   function addPopup(x, y, text, color = "#fde047") {
-    if (popups.length > 22) popups.shift();
-    popups.push({ x, y, text, color, life: 0.75, maxLife: 0.75 });
+    if (popups.length >= 18) popups.shift();
+    popups.push({ x, y, text, color, life: 0.78, maxLife: 0.78 });
   }
 
   function syncHud() {
@@ -242,12 +301,12 @@
     energyTextEl.textContent = `${pct}%`;
   }
 
-  function spawnParticles(x, y, color, count = 12) {
+  function spawnParticles(x, y, color, count = 10) {
     for (let i = 0; i < count; i++) {
       if (particles.length >= MAX_PARTICLES) particles.shift();
       const ang = Math.random() * Math.PI * 2;
-      const spd = 60 + Math.random() * 180;
-      particles.push({ x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, life: 0.3 + Math.random() * 0.25, maxLife: 0.55, color });
+      const spd = 65 + Math.random() * 190;
+      particles.push({ x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, life: 0.28 + Math.random() * 0.22, maxLife: 0.5, color });
     }
   }
 
@@ -257,7 +316,7 @@
     playerLaser.active = true;
     playerLaser.timer = playerLaser.duration;
     sfx.playerShot();
-    spawnParticles(player.x, player.y - player.r, "#38bdf8", 10);
+    spawnParticles(player.x, player.y - player.r, getActiveSkin().glow, 10);
     syncHud();
   }
 
@@ -272,11 +331,12 @@
     playerLaser.active = false;
     playerLaser.timer = 0;
 
-    beams = []; lasers = []; powerups = []; particles = []; popups = [];
+    beams = []; lasers = []; powerups = []; coinDrops = []; particles = []; popups = [];
     floorScore = 0; totalScore = 0; runCoins = 0; floor = 1; lives = 3; energy = 100;
     combo = 0; maxCombo = 0; comboTimer = 0;
-    beamTimer = 0.35; laserTimer = getLaserInterval(1); powerupTimer = 6.5;
+    beamTimer = 0.35; laserTimer = getLaserInterval(1); powerupTimer = 5.5; coinTimer = 1.5;
     bannerTimer = 0; shakeTimer = 0; paused = false;
+    buildBgCache();
     syncHud();
   }
 
@@ -301,7 +361,7 @@
       homeBtn.classList.remove("hidden");
     } else {
       menuTitle.textContent = "DodgeBlocks";
-      menuMsg.textContent = "اسحب بصباعك داخل الساحة للتحرك، ولمسة مزدوجة أو ⚡ لإطلاق الليزر.";
+      menuMsg.textContent = "اسحب بصباعك للتحرك، ولمسة مزدوجة أو ⚡ لليزر، والقط الكوينات والدروع في الطريق.";
       playBtn.textContent = "ابدأ اللعب";
       resumeBtn.classList.add("hidden");
       homeBtn.classList.add("hidden");
@@ -351,7 +411,7 @@
       player.invulnTimer = 0.9;
       shakeTimer = 0.14;
       sfx.shieldBreak();
-      spawnParticles(x, y, "#38bdf8", 16);
+      spawnParticles(x, y, "#38bdf8", 14);
       addPopup(x, y - 16, "درع!", "#38bdf8");
       syncHud();
       return;
@@ -362,9 +422,17 @@
     player.invulnTimer = 1.25;
     shakeTimer = 0.25;
     sfx.hit();
-    spawnParticles(x, y, "#fb7185", 16);
+    spawnParticles(x, y, "#fb7185", 14);
     syncHud();
     if (lives <= 0) gameOver();
+  }
+
+  function spawnCoinDrop(x = null, y = -18, value = null) {
+    const isMega = value === null && Math.random() < 0.2;
+    const val = value ?? (isMega ? 15 : 5);
+    const r = isMega ? 15 : 12;
+    const posX = x ?? (28 + Math.random() * Math.max(40, viewW - 56));
+    coinDrops.push({ x: posX, y, r, value: val, mega: val >= 15, speed: 125 + Math.random() * 45, phase: Math.random() * Math.PI * 2 });
   }
 
   function spawnPowerup() {
@@ -378,7 +446,7 @@
   function applyPowerup(type) {
     sfx.powerup();
     if (type === "shield") { player.hasShield = true; addPopup(player.x, player.y - 20, "🛡️ درع", "#38bdf8"); }
-    else if (type === "slow") { player.slowTimer = 3.5; addPopup(player.x, player.y - 20, "⏳ تباطؤ", "#a78bfa"); }
+    else if (type === "slow") { player.slowTimer = 3.5; addPopup(player.x, player.y - 20, "⏳ تباطؤ", "#c084fc"); }
     else { energy = Math.min(100, energy + 40); addPopup(player.x, player.y - 20, "🔋 +40%", "#34d399"); }
     syncHud();
   }
@@ -388,8 +456,8 @@
     const w = 18 + Math.random() * 14;
     const h = 44 + Math.random() * 38;
     const x = 18 + Math.random() * Math.max(40, viewW - 36 - w);
-    const speed = (150 + Math.random() * 85) * mult;
-    const palette = floor >= 2 ? ["#ff4d6d", "#ff8fa3", "#c084fc"] : ["#22d3ee", "#818cf8", "#f472b6"];
+    const speed = (145 + Math.random() * 80) * mult;
+    const palette = ["#22d3ee", "#a78bfa", "#f472b6", "#fb923c", "#34d399", "#facc15"];
     beams.push({ x, y: -h, w, h, speed, color: palette[Math.floor(Math.random() * palette.length)] });
   }
 
@@ -417,8 +485,14 @@
 
   function update(dt) {
     if (paused) return;
+    timeSec += dt;
     const mult = getEffectiveSpeedMultiplier();
-    gridOffset = (gridOffset + 140 * mult * dt) % 44;
+    gridOffset = (gridOffset + 140 * mult * dt) % 48;
+
+    for (const s of stars) {
+      s.y += s.speed * mult * dt;
+      if (s.y > 1) { s.y = 0; s.x = Math.random(); }
+    }
 
     const deltaScore = dt * (55 + Math.min(110, (floor - 1) * 20));
     floorScore += deltaScore; totalScore += deltaScore;
@@ -426,8 +500,9 @@
     if (floorScore >= getFloorTarget(floor)) {
       floorScore = 0; floor += 1; bannerTimer = 1.6;
       lives = Math.min(3, lives + 1); energy = 100;
-      runCoins += 25; coins += 25; saveProgression();
-      addPopup(viewW / 2, viewH / 2 - 60, "+25 🪙", "#fde047");
+      runCoins += 40; coins += 40; saveProgression();
+      buildBgCache();
+      addPopup(viewW / 2, viewH / 2 - 60, "+40 🪙", "#fde047");
       sfx.levelUp();
     }
 
@@ -444,7 +519,7 @@
     player.x = Math.max(player.r + 12, Math.min(viewW - player.r - 12, player.x));
 
     player.trail.unshift({ x: player.x, y: player.y });
-    if (player.trail.length > 9) player.trail.pop();
+    if (player.trail.length > 8) player.trail.pop();
 
     if (player.invulnTimer > 0) player.invulnTimer = Math.max(0, player.invulnTimer - dt);
     if (player.slowTimer > 0) player.slowTimer = Math.max(0, player.slowTimer - dt);
@@ -461,9 +536,11 @@
         if (b.x < lx + playerLaser.width && b.x + b.w > lx && b.y < player.y) {
           combo += 1; maxCombo = Math.max(maxCombo, combo); comboTimer = 2.2;
           const pts = 25 * getComboMultiplier();
-          runCoins += 2; coins += 2; floorScore += pts; totalScore += pts;
-          spawnParticles(b.x + b.w / 2, b.y + b.h / 2, b.color, 10);
-          addPopup(b.x + b.w / 2, b.y, `+${pts}`, "#38bdf8");
+          const bonusCoins = 5;
+          runCoins += bonusCoins; coins += bonusCoins; saveProgression();
+          floorScore += pts; totalScore += pts;
+          spawnParticles(b.x + b.w / 2, b.y + b.h / 2, b.color, 9);
+          addPopup(b.x + b.w / 2, b.y, `+${pts}  +${bonusCoins}🪙`, "#fde047");
           beams.splice(i, 1);
         }
       }
@@ -471,13 +548,32 @@
     }
 
     beamTimer -= dt;
-    if (beamTimer <= 0) { spawnBeam(); beamTimer = Math.max(0.2, 0.72 / Math.sqrt(mult)); }
+    if (beamTimer <= 0) { spawnBeam(); beamTimer = Math.max(0.22, 0.75 / Math.sqrt(mult)); }
+
+    coinTimer -= dt;
+    if (coinTimer <= 0) { spawnCoinDrop(); coinTimer = 1.5 + Math.random() * 1.3; }
 
     powerupTimer -= dt;
-    if (powerupTimer <= 0) { spawnPowerup(); powerupTimer = 8.5 + Math.random() * 5.5; }
+    if (powerupTimer <= 0) { spawnPowerup(); powerupTimer = 7.5 + Math.random() * 4.5; }
 
     laserTimer -= dt;
     if (laserTimer <= 0) { spawnLaserLane(); laserTimer = getLaserInterval(floor); }
+
+    for (let i = coinDrops.length - 1; i >= 0; i--) {
+      const c = coinDrops[i];
+      c.y += c.speed * dt;
+      c.x += Math.sin(timeSec * 3.5 + c.phase) * 24 * dt;
+      const dx = player.x - c.x, dy = player.y - c.y;
+      if (dx * dx + dy * dy < (player.r + c.r + 4) * (player.r + c.r + 4)) {
+        runCoins += c.value; coins += c.value; saveProgression();
+        sfx.coin();
+        spawnParticles(c.x, c.y, "#fde047", 9);
+        addPopup(c.x, c.y - 12, `+${c.value} 🪙`, "#fde047");
+        coinDrops.splice(i, 1);
+        continue;
+      }
+      if (c.y > viewH + 40) coinDrops.splice(i, 1);
+    }
 
     for (let i = powerups.length - 1; i >= 0; i--) {
       const p = powerups[i]; p.y += p.speed * dt;
@@ -521,26 +617,35 @@
       ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
     }
 
-    const bg = ctx.createLinearGradient(0, 0, 0, viewH);
-    bg.addColorStop(0, floor >= 2 ? "#160926" : "#071028");
-    bg.addColorStop(1, "#040611");
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, viewW, viewH);
+    if (!bgCache || cachedFloor !== floor) buildBgCache();
+    ctx.drawImage(bgCache, 0, 0, viewW, viewH);
 
-    // شبكة أرضية متحركة
-    ctx.strokeStyle = "rgba(56, 189, 248, 0.09)";
+    // حركة رأسية خفيفة للشبكة
+    ctx.strokeStyle = FLOOR_THEMES[(floor - 1) % FLOOR_THEMES.length].grid;
     ctx.lineWidth = 1;
-    const cols = Math.floor(viewW / 44);
-    for (let c = 0; c <= cols; c++) {
-      const x = c * 44;
-      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, viewH); ctx.stroke();
-    }
-    for (let y = -44 + gridOffset; y < viewH; y += 44) {
+    for (let y = -48 + gridOffset; y < viewH; y += 48) {
       ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(viewW, y); ctx.stroke();
     }
 
+    for (const s of stars) {
+      ctx.fillStyle = `hsla(${s.hue}, 95%, 75%, 0.55)`;
+      ctx.beginPath(); ctx.arc(s.x * viewW, s.y * viewH, s.r, 0, Math.PI * 2); ctx.fill();
+    }
+
+    for (const c of coinDrops) {
+      const pulse = 1 + Math.sin(timeSec * 8 + c.phase) * 0.08;
+      ctx.fillStyle = c.mega ? "#f97316" : "#eab308";
+      ctx.strokeStyle = "#fef08a";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(c.x, c.y, c.r * pulse, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#1e1b4b";
+      ctx.font = "900 11px system-ui, sans-serif";
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(c.mega ? "3x" : "¢", c.x, c.y + 0.5);
+    }
+
     for (const p of powerups) {
-      const color = p.type === "shield" ? "#38bdf8" : p.type === "slow" ? "#a78bfa" : "#34d399";
+      const color = p.type === "shield" ? "#38bdf8" : p.type === "slow" ? "#c084fc" : "#34d399";
       const icon = p.type === "shield" ? "🛡️" : p.type === "slow" ? "⏳" : "🔋";
       ctx.fillStyle = "rgba(15, 23, 42, 0.92)"; ctx.strokeStyle = color; ctx.lineWidth = 2.5;
       ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
@@ -563,7 +668,9 @@
 
     for (const b of beams) {
       ctx.fillStyle = b.color;
-      ctx.beginPath(); ctx.roundRect(b.x, b.y, b.w, b.h, 8); ctx.fill();
+      ctx.beginPath(); ctx.roundRect(b.x, b.y, b.w, b.h, 9); ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,0.34)";
+      ctx.beginPath(); ctx.roundRect(b.x + 2, b.y + 2, Math.max(4, b.w - 4), 10, 6); ctx.fill();
     }
 
     const skin = getActiveSkin();
@@ -574,10 +681,9 @@
       ctx.fillStyle = grad; ctx.fillRect(lx, 0, playerLaser.width, player.y);
     }
 
-    // ذيل ضوئي للاعب
     for (let i = player.trail.length - 1; i >= 0; i--) {
       const t = player.trail[i];
-      ctx.globalAlpha = (1 - i / player.trail.length) * 0.25;
+      ctx.globalAlpha = (1 - i / player.trail.length) * 0.28;
       ctx.fillStyle = skin.glow;
       ctx.beginPath(); ctx.arc(t.x, t.y, player.r * (0.85 - i * 0.05), 0, Math.PI * 2); ctx.fill();
     }
@@ -585,17 +691,32 @@
 
     const blink = player.invulnTimer > 0 && Math.floor(player.invulnTimer * 18) % 2 === 0;
     if (!blink) {
-      ctx.fillStyle = skin.color;
+      // حلقة مدارية خفيفة حول الكورة
+      const orbitAngle = timeSec * 4.2;
+      const ox = player.x + Math.cos(orbitAngle) * (player.r + 7);
+      const oy = player.y + Math.sin(orbitAngle) * (player.r + 7);
+      ctx.fillStyle = skin.glow;
+      ctx.beginPath(); ctx.arc(ox, oy, 3.6, 0, Math.PI * 2); ctx.fill();
+
+      ctx.strokeStyle = skin.glow;
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(player.x, player.y, player.r + 3.5, 0, Math.PI * 2); ctx.stroke();
+
+      const orb = ctx.createRadialGradient(player.x - 5, player.y - 5, 2, player.x, player.y, player.r);
+      orb.addColorStop(0, skin.color);
+      orb.addColorStop(1, skin.ring);
+      ctx.fillStyle = orb;
       ctx.beginPath(); ctx.arc(player.x, player.y, player.r, 0, Math.PI * 2); ctx.fill();
+
       if (player.hasShield) {
-        ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.arc(player.x, player.y, player.r + 7, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = "#7dd3fc"; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(player.x, player.y, player.r + 10, 0, Math.PI * 2); ctx.stroke();
       }
     }
 
     for (const p of particles) {
       ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
-      ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(p.x, p.y, 3.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(p.x, p.y, 3.6, 0, Math.PI * 2); ctx.fill();
     }
     ctx.globalAlpha = 1;
 
@@ -629,7 +750,6 @@
     if (running && !paused) requestAnimationFrame(loop);
   }
 
-  // تحكم بالسحب المباشر داخل الكانفاس + لمسة مزدوجة لليزر
   canvas.addEventListener("pointerdown", (e) => {
     if (!running || paused) return;
     ensureAudio();
