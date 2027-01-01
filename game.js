@@ -78,6 +78,11 @@
     laserFire: () => playTone({ freq: 520, endFreq: 150, duration: 0.2, type: "square", gain: 0.05 }),
     playerShot: () => playTone({ freq: 980, endFreq: 260, duration: 0.18, type: "sawtooth", gain: 0.055 }),
     hit: () => playTone({ freq: 190, endFreq: 55, duration: 0.28, type: "sawtooth", gain: 0.11 }),
+    shieldBreak: () => playTone({ freq: 340, endFreq: 120, duration: 0.22, type: "triangle", gain: 0.09 }),
+    powerup: () => {
+      playTone({ freq: 587.33, duration: 0.09, type: "sine", gain: 0.08 });
+      setTimeout(() => playTone({ freq: 880, duration: 0.14, type: "sine", gain: 0.08 }), 75);
+    },
     levelUp: () => {
       playTone({ freq: 523.25, duration: 0.12, type: "triangle", gain: 0.08 });
       setTimeout(() => playTone({ freq: 783.99, duration: 0.18, type: "triangle", gain: 0.08 }), 110);
@@ -105,7 +110,9 @@
     y: 450,
     r: 14,
     baseSpeed: 410,
-    invulnTimer: 0
+    invulnTimer: 0,
+    hasShield: false,
+    slowTimer: 0
   };
 
   let playerLaser = {
@@ -139,6 +146,7 @@
 
   let beams = [];
   let lasers = [];
+  let powerups = [];
   let particles = [];
 
   let floorScore = 0;
@@ -151,6 +159,7 @@
   let lastTime = 0;
   let beamTimer = 0;
   let laserTimer = 0;
+  let powerupTimer = 0;
   let bannerTimer = 0;
   let shakeTimer = 0;
 
@@ -164,6 +173,11 @@
     if (f <= 1) return 1.0;
     if (f === 2) return 2.2;
     return 2.2 + (f - 2) * 0.35;
+  }
+
+  function getEffectiveSpeedMultiplier() {
+    const base = getSpeedMultiplier(floor);
+    return player.slowTimer > 0 ? base * 0.45 : base;
   }
 
   function getLaserInterval(f) {
@@ -215,11 +229,14 @@
     player.x = viewW / 2;
     player.y = viewH - 54;
     player.invulnTimer = 0;
+    player.hasShield = false;
+    player.slowTimer = 0;
     playerLaser.active = false;
     playerLaser.timer = 0;
 
     beams = [];
     lasers = [];
+    powerups = [];
     particles = [];
 
     floorScore = 0;
@@ -229,6 +246,7 @@
     energy = 100;
     beamTimer = 0.35;
     laserTimer = getLaserInterval(1);
+    powerupTimer = 6.5;
     bannerTimer = 0;
     shakeTimer = 0;
     paused = false;
@@ -265,6 +283,17 @@
 
   function damagePlayer(x, y) {
     if (player.invulnTimer > 0 || !running) return;
+
+    if (player.hasShield) {
+      player.hasShield = false;
+      player.invulnTimer = 0.9;
+      shakeTimer = 0.14;
+      sfx.shieldBreak();
+      spawnParticles(x, y, "#38bdf8", 22);
+      syncHud();
+      return;
+    }
+
     lives -= 1;
     energy = Math.max(0, energy - 10);
     player.invulnTimer = 1.25;
@@ -278,8 +307,37 @@
     }
   }
 
+  function spawnPowerup() {
+    const types = ["shield", "slow", "energy"];
+    const type = types[Math.floor(Math.random() * types.length)];
+    const r = 16;
+    const x = 28 + Math.random() * Math.max(40, viewW - 56);
+    powerups.push({
+      type,
+      x,
+      y: -r,
+      r,
+      speed: 120 + Math.random() * 45
+    });
+  }
+
+  function applyPowerup(type) {
+    sfx.powerup();
+    if (type === "shield") {
+      player.hasShield = true;
+      spawnParticles(player.x, player.y, "#38bdf8", 18);
+    } else if (type === "slow") {
+      player.slowTimer = 3.5;
+      spawnParticles(player.x, player.y, "#a78bfa", 18);
+    } else if (type === "energy") {
+      energy = Math.min(100, energy + 40);
+      spawnParticles(player.x, player.y, "#34d399", 18);
+    }
+    syncHud();
+  }
+
   function spawnBeam() {
-    const mult = getSpeedMultiplier(floor);
+    const mult = getEffectiveSpeedMultiplier();
     const w = 16 + Math.random() * 14;
     const h = 42 + Math.random() * 40;
     const x = 18 + Math.random() * Math.max(40, viewW - 36 - w);
@@ -344,7 +402,7 @@
   function update(dt) {
     if (paused) return;
 
-    const mult = getSpeedMultiplier(floor);
+    const mult = getEffectiveSpeedMultiplier();
 
     for (const s of stars) {
       s.y += s.speed * mult * dt * 0.6;
@@ -373,11 +431,12 @@
     if (input.left) dir -= 1;
     if (input.right) dir += 1;
 
-    const speed = player.baseSpeed * Math.min(1.9, 1 + (mult - 1) * 0.35);
+    const speed = player.baseSpeed * Math.min(1.9, 1 + (getSpeedMultiplier(floor) - 1) * 0.35);
     player.x += dir * speed * dt;
     player.x = Math.max(player.r + 10, Math.min(viewW - player.r - 10, player.x));
 
     if (player.invulnTimer > 0) player.invulnTimer = Math.max(0, player.invulnTimer - dt);
+    if (player.slowTimer > 0) player.slowTimer = Math.max(0, player.slowTimer - dt);
     if (shakeTimer > 0) shakeTimer = Math.max(0, shakeTimer - dt);
     if (bannerTimer > 0) bannerTimer = Math.max(0, bannerTimer - dt);
 
@@ -410,10 +469,29 @@
       beamTimer = Math.max(0.18, 0.72 / Math.sqrt(mult));
     }
 
+    powerupTimer -= dt;
+    if (powerupTimer <= 0) {
+      spawnPowerup();
+      powerupTimer = 8.5 + Math.random() * 5.5;
+    }
+
     laserTimer -= dt;
     if (laserTimer <= 0) {
       spawnLaserLane();
       laserTimer = getLaserInterval(floor);
+    }
+
+    for (let i = powerups.length - 1; i >= 0; i--) {
+      const p = powerups[i];
+      p.y += p.speed * dt;
+      const dx = player.x - p.x;
+      const dy = player.y - p.y;
+      if (dx * dx + dy * dy < (player.r + p.r) * (player.r + p.r)) {
+        applyPowerup(p.type);
+        powerups.splice(i, 1);
+        continue;
+      }
+      if (p.y > viewH + 40) powerups.splice(i, 1);
     }
 
     for (let i = beams.length - 1; i >= 0; i--) {
@@ -464,7 +542,10 @@
     }
 
     const bg = ctx.createLinearGradient(0, 0, 0, viewH);
-    if (floor >= 2) {
+    if (player.slowTimer > 0) {
+      bg.addColorStop(0, "#121a3a");
+      bg.addColorStop(1, "#071626");
+    } else if (floor >= 2) {
       bg.addColorStop(0, "#140924");
       bg.addColorStop(1, "#060916");
     } else {
@@ -479,6 +560,29 @@
       ctx.beginPath();
       ctx.arc(s.x * viewW, s.y * viewH, s.r, 0, Math.PI * 2);
       ctx.fill();
+    }
+
+    // Power-ups
+    for (const p of powerups) {
+      const color = p.type === "shield" ? "#38bdf8" : p.type === "slow" ? "#a78bfa" : "#34d399";
+      const icon = p.type === "shield" ? "🛡️" : p.type === "slow" ? "⏳" : "🔋";
+      ctx.save();
+      ctx.shadowColor = color;
+      ctx.shadowBlur = 16;
+      ctx.fillStyle = "rgba(15, 23, 42, 0.9)";
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.shadowBlur = 0;
+      ctx.font = "16px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(icon, p.x, p.y + 1);
+      ctx.restore();
     }
 
     for (const l of lasers) {
@@ -544,6 +648,14 @@
       ctx.beginPath();
       ctx.arc(player.x, player.y, player.r, 0, Math.PI * 2);
       ctx.fill();
+
+      if (player.hasShield) {
+        ctx.strokeStyle = "#38bdf8";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(player.x, player.y, player.r + 7, 0, Math.PI * 2);
+        ctx.stroke();
+      }
       ctx.restore();
     }
 
@@ -555,6 +667,30 @@
       ctx.fill();
     }
     ctx.globalAlpha = 1;
+
+    // Active status chips
+    const badges = [];
+    if (player.hasShield) badges.push("🛡️ درع مفعل");
+    if (player.slowTimer > 0) badges.push(`⏳ تباطؤ ${player.slowTimer.toFixed(1)}s`);
+    if (badges.length) {
+      ctx.save();
+      ctx.fillStyle = "rgba(15, 23, 42, 0.78)";
+      ctx.strokeStyle = "rgba(125, 211, 252, 0.4)";
+      ctx.lineWidth = 1.5;
+      const text = badges.join("  |  ");
+      ctx.font = "700 13px system-ui, sans-serif";
+      const tw = ctx.measureText(text).width + 24;
+      const bx = (viewW - tw) / 2;
+      ctx.beginPath();
+      ctx.roundRect(bx, 12, tw, 28, 999);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#e0f2fe";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(text, viewW / 2, 26);
+      ctx.restore();
+    }
 
     if (bannerTimer > 0) {
       ctx.save();
