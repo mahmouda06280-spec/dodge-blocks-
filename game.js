@@ -348,16 +348,13 @@
     const bassFreq = theme.bass[idx % theme.bass.length];
     const arpFreq = theme.arp[idx];
 
-    // Pad هادئ كل 4 خطوات
     if (idx % 4 === 0 && Array.isArray(theme.pad)) {
       const chordNote = theme.pad[(Math.floor(bgmStep / 4)) % theme.pad.length];
       playTone({ freq: chordNote, duration: stepSec * 4.2, type: "sine", gain: 0.014, filterHz: theme.filterHz || 1200 });
     }
-    // Bass دافئ كل خطوتين
     if (idx % 2 === 0) {
       playTone({ freq: bassFreq, endFreq: bassFreq * 0.98, duration: stepSec * 1.8, type: "sine", gain: 0.032, filterHz: 520 });
     }
-    // Pluck ناعم مفلتر
     playTone({ freq: arpFreq, duration: stepSec * 0.85, type: "triangle", gain: 0.016, filterHz: theme.filterHz || 1300 });
     bgmStep += 1;
   }
@@ -520,6 +517,12 @@
     goBanner?.classList.add("hidden");
   }
 
+  function dismissGameOverNow() {
+    if (goBanner?.classList.contains("hidden")) return;
+    hideGameOverBanner();
+    openMenu("gameover");
+  }
+
   function resetGame() {
     hideGameOverBanner();
     resizeCanvas(); resetPointerInput();
@@ -602,10 +605,11 @@
       goStatsEl.textContent = `الدور ${floor} • نقطة ${finalScore} • 🪙 +${runCoins}`;
       goBanner.classList.remove("hidden");
     }
-    // رجوع سريع للقائمة عشان تبدأ فوراً
+    hideGameOverBanner();
+    if (goBanner) goBanner.classList.remove("hidden");
     gameOverTimeout = setTimeout(() => {
-      openMenu("gameover");
-    }, 650);
+      dismissGameOverNow();
+    }, 350);
   }
 
   function damagePlayer(x, y) {
@@ -870,7 +874,17 @@
   const endPointer = () => { input.pointerActive = false; input.targetX = null; };
   canvas.addEventListener("pointerup", endPointer); canvas.addEventListener("pointercancel", endPointer);
 
+  goBanner?.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    dismissGameOverNow();
+  });
+
   window.addEventListener("keydown", (e) => {
+    if (goBanner && !goBanner.classList.contains("hidden") && (e.key === " " || e.key === "Enter" || e.key === "r" || e.key === "R")) {
+      e.preventDefault();
+      dismissGameOverNow();
+      return;
+    }
     if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") input.left = true;
     if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") input.right = true;
     if (running && !paused && (e.key === " " || e.key === "f" || e.key === "F")) { e.preventDefault(); firePlayerLaser(); }
