@@ -93,7 +93,7 @@
 
   soundBtn.addEventListener("click", () => {
     soundEnabled = !soundEnabled;
-    soundBtn.textContent = soundEnabled ? "🔊 الصوت: يعمل" : "🔇 الصوت: مكتوم";
+    soundBtn.textContent = soundEnabled ? "🔊" : "🔇";
     syncMusicState();
     if (soundEnabled) {
       ensureAudio();
@@ -125,7 +125,8 @@
 
   function resizeCanvas() {
     const rect = canvas.getBoundingClientRect();
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const isMobile = window.matchMedia("(max-width: 720px)").matches;
+    const dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2);
     viewW = Math.max(320, rect.width);
     viewH = Math.max(320, rect.height);
     canvas.width = Math.round(viewW * dpr);
@@ -136,10 +137,10 @@
     player.x = Math.min(Math.max(player.r + 10, player.x), viewW - player.r - 10);
   }
 
-  const stars = Array.from({ length: 85 }, () => ({
+  const stars = Array.from({ length: 55 }, () => ({
     x: Math.random(),
     y: Math.random(),
-    r: 0.7 + Math.random() * 1.9,
+    r: 0.7 + Math.random() * 1.7,
     speed: 0.02 + Math.random() * 0.08,
     alpha: 0.35 + Math.random() * 0.65
   }));
@@ -148,6 +149,7 @@
   let lasers = [];
   let powerups = [];
   let particles = [];
+  const MAX_PARTICLES = 90;
 
   let floorScore = 0;
   let totalScore = 0;
@@ -204,16 +206,17 @@
     energyTextEl.textContent = `${pct}%`;
   }
 
-  function spawnParticles(x, y, color, count = 16) {
+  function spawnParticles(x, y, color, count = 12) {
     for (let i = 0; i < count; i++) {
+      if (particles.length >= MAX_PARTICLES) particles.shift();
       const ang = Math.random() * Math.PI * 2;
-      const spd = 60 + Math.random() * 200;
+      const spd = 60 + Math.random() * 180;
       particles.push({
         x, y,
         vx: Math.cos(ang) * spd,
         vy: Math.sin(ang) * spd,
-        life: 0.35 + Math.random() * 0.3,
-        maxLife: 0.65,
+        life: 0.3 + Math.random() * 0.25,
+        maxLife: 0.55,
         color
       });
     }
@@ -227,7 +230,7 @@
     playerLaser.active = true;
     playerLaser.timer = playerLaser.duration;
     sfx.playerShot();
-    spawnParticles(player.x, player.y - player.r, "#38bdf8", 12);
+    spawnParticles(player.x, player.y - player.r, "#38bdf8", 10);
     syncHud();
   }
 
@@ -302,7 +305,7 @@
       player.invulnTimer = 0.9;
       shakeTimer = 0.14;
       sfx.shieldBreak();
-      spawnParticles(x, y, "#38bdf8", 22);
+      spawnParticles(x, y, "#38bdf8", 16);
       syncHud();
       return;
     }
@@ -312,7 +315,7 @@
     player.invulnTimer = 1.25;
     shakeTimer = 0.25;
     sfx.hit();
-    spawnParticles(x, y, "#fb7185", 20);
+    spawnParticles(x, y, "#fb7185", 16);
     syncHud();
 
     if (lives <= 0) {
@@ -338,13 +341,13 @@
     sfx.powerup();
     if (type === "shield") {
       player.hasShield = true;
-      spawnParticles(player.x, player.y, "#38bdf8", 18);
+      spawnParticles(player.x, player.y, "#38bdf8", 14);
     } else if (type === "slow") {
       player.slowTimer = 3.5;
-      spawnParticles(player.x, player.y, "#a78bfa", 18);
+      spawnParticles(player.x, player.y, "#a78bfa", 14);
     } else if (type === "energy") {
       energy = Math.min(100, energy + 40);
-      spawnParticles(player.x, player.y, "#34d399", 18);
+      spawnParticles(player.x, player.y, "#34d399", 14);
     }
     syncHud();
   }
@@ -473,7 +476,7 @@
           maxCombo = Math.max(maxCombo, combo);
           comboTimer = 2.2;
           const pts = 25 * getComboMultiplier();
-          spawnParticles(b.x + b.w / 2, b.y + b.h / 2, b.color, 14);
+          spawnParticles(b.x + b.w / 2, b.y + b.h / 2, b.color, 10);
           floorScore += pts;
           totalScore += pts;
           beams.splice(i, 1);
@@ -488,7 +491,7 @@
     beamTimer -= dt;
     if (beamTimer <= 0) {
       spawnBeam();
-      beamTimer = Math.max(0.18, 0.72 / Math.sqrt(mult));
+      beamTimer = Math.max(0.2, 0.72 / Math.sqrt(mult));
     }
 
     powerupTimer -= dt;
@@ -557,9 +560,10 @@
 
   function draw() {
     ctx.save();
+    ctx.shadowBlur = 0;
 
     if (shakeTimer > 0) {
-      const mag = shakeTimer * 22;
+      const mag = shakeTimer * 18;
       ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
     }
 
@@ -584,14 +588,11 @@
       ctx.fill();
     }
 
-    // Power-ups
+    // Power-ups (بدون shadowBlur ثقيل)
     for (const p of powerups) {
       const color = p.type === "shield" ? "#38bdf8" : p.type === "slow" ? "#a78bfa" : "#34d399";
       const icon = p.type === "shield" ? "🛡️" : p.type === "slow" ? "⏳" : "🔋";
-      ctx.save();
-      ctx.shadowColor = color;
-      ctx.shadowBlur = 16;
-      ctx.fillStyle = "rgba(15, 23, 42, 0.9)";
+      ctx.fillStyle = "rgba(15, 23, 42, 0.92)";
       ctx.strokeStyle = color;
       ctx.lineWidth = 2.5;
       ctx.beginPath();
@@ -599,31 +600,23 @@
       ctx.fill();
       ctx.stroke();
 
-      ctx.shadowBlur = 0;
       ctx.font = "16px system-ui, sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillText(icon, p.x, p.y + 1);
-      ctx.restore();
     }
 
     for (const l of lasers) {
       if (l.state === "warn") {
-        ctx.save();
         ctx.fillStyle = "rgba(244, 63, 94, 0.22)";
         ctx.fillRect(l.x, l.y, l.w, l.h);
-        ctx.setLineDash([10, 6]);
         ctx.strokeStyle = "#fda4af";
-        ctx.lineWidth = 2.5;
+        ctx.lineWidth = 2;
         ctx.strokeRect(l.x, l.y, l.w, l.h);
         ctx.fillStyle = "#ffe4e6";
         ctx.font = "800 13px system-ui, sans-serif";
         ctx.fillText("⚡", l.x + 6, l.y + 18);
-        ctx.restore();
       } else {
-        ctx.save();
-        ctx.shadowColor = "#fb7185";
-        ctx.shadowBlur = 26;
         const grad = l.mode === "h"
           ? ctx.createLinearGradient(0, l.y, 0, l.y + l.h)
           : ctx.createLinearGradient(l.x, 0, l.x + l.w, 0);
@@ -632,40 +625,28 @@
         grad.addColorStop(1, "rgba(244, 63, 94, 0.35)");
         ctx.fillStyle = grad;
         ctx.fillRect(l.x, l.y, l.w, l.h);
-        ctx.restore();
       }
     }
 
     for (const b of beams) {
-      ctx.save();
-      ctx.shadowColor = b.color;
-      ctx.shadowBlur = 14;
       ctx.fillStyle = b.color;
       ctx.beginPath();
       ctx.roundRect(b.x, b.y, b.w, b.h, 8);
       ctx.fill();
-      ctx.restore();
     }
 
     if (playerLaser.active) {
-      ctx.save();
       const lx = player.x - playerLaser.width / 2;
-      ctx.shadowColor = "#38bdf8";
-      ctx.shadowBlur = 24;
       const grad = ctx.createLinearGradient(0, player.y, 0, 0);
       grad.addColorStop(0, "#ffffff");
       grad.addColorStop(0.35, "#38bdf8");
       grad.addColorStop(1, "rgba(56, 189, 248, 0.15)");
       ctx.fillStyle = grad;
       ctx.fillRect(lx, 0, playerLaser.width, player.y);
-      ctx.restore();
     }
 
     const blink = player.invulnTimer > 0 && Math.floor(player.invulnTimer * 18) % 2 === 0;
     if (!blink) {
-      ctx.save();
-      ctx.shadowColor = "#38bdf8";
-      ctx.shadowBlur = 18;
       ctx.fillStyle = "#f8fafc";
       ctx.beginPath();
       ctx.arc(player.x, player.y, player.r, 0, Math.PI * 2);
@@ -678,7 +659,6 @@
         ctx.arc(player.x, player.y, player.r + 7, 0, Math.PI * 2);
         ctx.stroke();
       }
-      ctx.restore();
     }
 
     for (const p of particles) {
@@ -696,8 +676,7 @@
     if (player.slowTimer > 0) badges.push(`⏳ تباطؤ ${player.slowTimer.toFixed(1)}s`);
     if (combo >= 2) badges.push(`🔥 Combo x${getComboMultiplier()}`);
     if (badges.length) {
-      ctx.save();
-      ctx.fillStyle = "rgba(15, 23, 42, 0.78)";
+      ctx.fillStyle = "rgba(15, 23, 42, 0.84)";
       ctx.strokeStyle = "rgba(125, 211, 252, 0.4)";
       ctx.lineWidth = 1.5;
       const text = badges.join("  |  ");
@@ -712,12 +691,10 @@
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillText(text, viewW / 2, 26);
-      ctx.restore();
     }
 
     if (bannerTimer > 0) {
-      ctx.save();
-      ctx.fillStyle = "rgba(7, 12, 28, 0.86)";
+      ctx.fillStyle = "rgba(7, 12, 28, 0.88)";
       ctx.strokeStyle = "rgba(56, 189, 248, 0.65)";
       ctx.lineWidth = 2;
       const bw = Math.min(340, viewW - 40);
@@ -733,7 +710,6 @@
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillText(`الدور ${floor} — تسارع أعلى!`, viewW / 2, viewH / 2);
-      ctx.restore();
     }
 
     ctx.restore();
