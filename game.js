@@ -66,9 +66,11 @@
     { id: 0, name: "مفتوح", desc: "الشاشة" }
   ];
 
+  // 8 ثيمات + ألحان مختلفة لكل دور (pattern, wave, swing, bpm, filterHz)
   const FLOOR_THEMES = [
     {
       id: "ocean", name: "محيط نيون", artist: "Chill Synth 116 BPM",
+      pattern: "chill", wave: "sine", swing: 0.0,
       top: "#071730", mid: "#133668", bot: "#040814",
       grid: "rgba(56, 189, 248, 0.24)", subGrid: "rgba(56, 189, 248, 0.08)",
       orbA: "rgba(34, 211, 238, 0.34)", orbB: "rgba(167, 139, 250, 0.26)",
@@ -79,6 +81,7 @@
     },
     {
       id: "cyber", name: "سايبربانك", artist: "Midnight Wave 122 BPM",
+      pattern: "pulse", wave: "triangle", swing: 0.08,
       top: "#240844", mid: "#52177e", bot: "#090414",
       grid: "rgba(244, 114, 182, 0.24)", subGrid: "rgba(244, 114, 182, 0.08)",
       orbA: "rgba(251, 113, 133, 0.34)", orbB: "rgba(56, 189, 248, 0.26)",
@@ -89,6 +92,7 @@
     },
     {
       id: "emerald", name: "زمردي", artist: "Lo-Fi Horizon 108 BPM",
+      pattern: "swing", wave: "sine", swing: 0.16,
       top: "#04332b", mid: "#0d6e66", bot: "#020e12",
       grid: "rgba(52, 211, 153, 0.24)", subGrid: "rgba(52, 211, 153, 0.08)",
       orbA: "rgba(250, 204, 21, 0.28)", orbB: "rgba(34, 211, 238, 0.26)",
@@ -99,6 +103,7 @@
     },
     {
       id: "crimson", name: "قرمزي", artist: "Velvet Drive 126 BPM",
+      pattern: "arp", wave: "triangle", swing: 0.05,
       top: "#3d0415", mid: "#8f1034", bot: "#0e0308",
       grid: "rgba(251, 191, 36, 0.24)", subGrid: "rgba(251, 191, 36, 0.08)",
       orbA: "rgba(244, 114, 182, 0.35)", orbB: "rgba(251, 146, 60, 0.28)",
@@ -109,6 +114,7 @@
     },
     {
       id: "solar", name: "شمس الصحراء", artist: "Amber Lounge 112 BPM",
+      pattern: "swing", wave: "sine", swing: 0.14,
       top: "#3b1706", mid: "#8a3b12", bot: "#120703",
       grid: "rgba(251, 146, 60, 0.25)", subGrid: "rgba(251, 146, 60, 0.08)",
       orbA: "rgba(250, 204, 21, 0.34)", orbB: "rgba(244, 63, 94, 0.25)",
@@ -119,6 +125,7 @@
     },
     {
       id: "galaxy", name: "مجرة بنفسجية", artist: "Starlight Pad 114 BPM",
+      pattern: "chill", wave: "sine", swing: 0.04,
       top: "#14082e", mid: "#31166b", bot: "#06030f",
       grid: "rgba(167, 139, 250, 0.26)", subGrid: "rgba(167, 139, 250, 0.09)",
       orbA: "rgba(192, 132, 252, 0.36)", orbB: "rgba(45, 212, 191, 0.25)",
@@ -129,6 +136,7 @@
     },
     {
       id: "matrix", name: "مصفوفة ليزر", artist: "Glass Grid 124 BPM",
+      pattern: "pulse", wave: "triangle", swing: 0.0,
       top: "#031f10", mid: "#0a4d28", bot: "#010a05",
       grid: "rgba(74, 222, 128, 0.25)", subGrid: "rgba(74, 222, 128, 0.09)",
       orbA: "rgba(74, 222, 128, 0.32)", orbB: "rgba(34, 211, 238, 0.22)",
@@ -139,6 +147,7 @@
     },
     {
       id: "hyper", name: "هايبر راش", artist: "Future Bounce 130 BPM",
+      pattern: "arp", wave: "triangle", swing: 0.1,
       top: "#1f0836", mid: "#7c1d6f", bot: "#090212",
       grid: "rgba(56, 189, 248, 0.26)", subGrid: "rgba(244, 114, 182, 0.1)",
       orbA: "rgba(56, 189, 248, 0.35)", orbB: "rgba(250, 204, 21, 0.28)",
@@ -422,7 +431,10 @@
   function tickSynthBgm(dt) {
     if (!soundEnabled || !running || paused || isLocalMusicPlaying()) return;
     const theme = getTheme();
-    const stepSec = 60 / (theme.bpm || 116) / 2;
+    const baseStepSec = 60 / (theme.bpm || 116) / 2;
+    const swingOffset = (bgmStep % 2 === 1 ? 1 : -1) * (theme.swing || 0) * baseStepSec;
+    const stepSec = Math.max(0.08, baseStepSec + swingOffset);
+
     bgmTimer += dt;
     if (bgmTimer < stepSec) return;
     bgmTimer -= stepSec;
@@ -430,18 +442,37 @@
     const ctxAudio = ensureAudio();
     if (!ctxAudio) return;
 
+    const floorShift = 1 + ((floor - 1) % 3) * 0.03;
     const idx = bgmStep % theme.arp.length;
-    const bassFreq = theme.bass[idx % theme.bass.length];
-    const arpFreq = theme.arp[idx];
+    const bassFreq = theme.bass[idx % theme.bass.length] * floorShift;
+    const arpFreq = theme.arp[idx] * floorShift;
+    const pattern = theme.pattern || "chill";
+    const arpWave = theme.wave || "triangle";
 
     if (idx % 4 === 0 && Array.isArray(theme.pad)) {
-      const chordNote = theme.pad[(Math.floor(bgmStep / 4)) % theme.pad.length];
-      playTone({ freq: chordNote, duration: stepSec * 4.2, type: "sine", gain: 0.014, filterHz: theme.filterHz || 1200 });
+      const chordNote = theme.pad[(Math.floor(bgmStep / 4)) % theme.pad.length] * floorShift;
+      playTone({ freq: chordNote, duration: stepSec * 4.2, type: "sine", gain: 0.015, filterHz: theme.filterHz || 1200 });
     }
-    if (idx % 2 === 0) {
-      playTone({ freq: bassFreq, endFreq: bassFreq * 0.98, duration: stepSec * 1.8, type: "sine", gain: 0.032, filterHz: 520 });
+
+    const playBass =
+      pattern === "pulse" ? true :
+      pattern === "arp" ? (idx % 4 === 0 || idx % 4 === 2) :
+      (idx % 2 === 0);
+
+    if (playBass) {
+      playTone({
+        freq: bassFreq,
+        endFreq: bassFreq * 0.97,
+        duration: stepSec * (pattern === "pulse" ? 0.9 : 1.7),
+        type: "sine",
+        gain: pattern === "pulse" ? 0.038 : 0.03,
+        filterHz: 540
+      });
     }
-    playTone({ freq: arpFreq, duration: stepSec * 0.85, type: "triangle", gain: 0.016, filterHz: theme.filterHz || 1300 });
+
+    const arpGain = pattern === "arp" ? 0.023 : 0.016;
+    const arpDur = pattern === "arp" ? stepSec * 0.55 : stepSec * 0.85;
+    playTone({ freq: arpFreq, duration: arpDur, type: arpWave, gain: arpGain, filterHz: theme.filterHz || 1300 });
     bgmStep += 1;
   }
 
@@ -557,9 +588,8 @@
 
   function getSpeedMultiplier(f) {
     const modeMult = getActiveMode().mult;
-    if (f <= 1) return 1.35 * modeMult;
-    if (f === 2) return 2.55 * modeMult;
-    return (2.55 + (f - 2) * 0.48) * modeMult;
+    const floorGrowth = 1.25 + (Math.max(1, f) - 1) * 0.22;
+    return floorGrowth * modeMult;
   }
 
   function getEffectiveSpeedMultiplier() {
@@ -684,7 +714,7 @@
       resumeBtn.classList.add("hidden"); homeBtn.classList.remove("hidden");
     } else {
       menuTitle.textContent = "DodgeBlocks";
-      menuMsg.textContent = "8 ألحان مدمجة ناعمة + أغانيك المحلية — اسحب للتحرك ولمسة مزدوجة أو ⚡ لليزر.";
+      menuMsg.textContent = "8 ألحان مختلفة لكل دور + أغانيك المحلية — اسحب للتحرك ولمسة مزدوجة أو ⚡ لليزر.";
       playBtn.textContent = "ابدأ اللعب";
       resumeBtn.classList.add("hidden"); homeBtn.classList.remove("hidden");
     }
@@ -827,7 +857,9 @@
       lives = Math.min(3, lives + 1); energy = 100;
       runCoins += 50; coins += 50; saveProgression();
       buildBgCache();
-      showPowerupToast(`🎉 الدور ${floor} • +50 🪙`, "#fde047");
+      restartSynthBgm();
+      const nextTheme = getTheme();
+      showPowerupToast(`🎉 الدور ${floor} • 🎵 ${nextTheme.name}`, "#fde047");
       addPopup(viewW / 2, viewH / 2 - 60, "+50 🪙", "#fde047");
       sfx.levelUp();
     }
