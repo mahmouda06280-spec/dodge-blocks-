@@ -154,6 +154,9 @@
   let floor = 1;
   let lives = 3;
   let energy = 100;
+  let combo = 0;
+  let maxCombo = 0;
+  let comboTimer = 0;
   let running = false;
   let paused = false;
   let lastTime = 0;
@@ -178,6 +181,10 @@
   function getEffectiveSpeedMultiplier() {
     const base = getSpeedMultiplier(floor);
     return player.slowTimer > 0 ? base * 0.45 : base;
+  }
+
+  function getComboMultiplier() {
+    return Math.min(5, 1 + Math.floor(combo / 2));
   }
 
   function getLaserInterval(f) {
@@ -244,6 +251,9 @@
     floor = 1;
     lives = 3;
     energy = 100;
+    combo = 0;
+    maxCombo = 0;
+    comboTimer = 0;
     beamTimer = 0.35;
     laserTimer = getLaserInterval(1);
     powerupTimer = 6.5;
@@ -276,13 +286,16 @@
     }
     syncHud();
     overlayTitle.textContent = "انتهت الجولة";
-    overlayMsg.textContent = `وصلت للدور ${floor} — نقاط الدور: ${Math.floor(floorScore)} — الإجمالي: ${finalScore} — الأعلى: ${Math.floor(bestScore)}`;
+    overlayMsg.textContent = `وصلت للدور ${floor} — نقاط الدور: ${Math.floor(floorScore)} — الإجمالي: ${finalScore} — أعلى Combo: ${maxCombo} — الأعلى: ${Math.floor(bestScore)}`;
     startBtn.textContent = "إعادة اللعب";
     overlay.classList.remove("hidden");
   }
 
   function damagePlayer(x, y) {
     if (player.invulnTimer > 0 || !running) return;
+
+    combo = 0;
+    comboTimer = 0;
 
     if (player.hasShield) {
       player.hasShield = false;
@@ -440,6 +453,11 @@
     if (shakeTimer > 0) shakeTimer = Math.max(0, shakeTimer - dt);
     if (bannerTimer > 0) bannerTimer = Math.max(0, bannerTimer - dt);
 
+    if (comboTimer > 0) {
+      comboTimer = Math.max(0, comboTimer - dt);
+      if (comboTimer === 0) combo = 0;
+    }
+
     energy = Math.min(100, energy + dt * (dir !== 0 ? 22 : 16));
 
     if (playerLaser.active) {
@@ -451,9 +469,13 @@
         const hitX = b.x < lx + playerLaser.width && b.x + b.w > lx;
         const hitY = b.y < player.y;
         if (hitX && hitY) {
+          combo += 1;
+          maxCombo = Math.max(maxCombo, combo);
+          comboTimer = 2.2;
+          const pts = 25 * getComboMultiplier();
           spawnParticles(b.x + b.w / 2, b.y + b.h / 2, b.color, 14);
-          floorScore += 25;
-          totalScore += 25;
+          floorScore += pts;
+          totalScore += pts;
           beams.splice(i, 1);
         }
       }
@@ -672,6 +694,7 @@
     const badges = [];
     if (player.hasShield) badges.push("🛡️ درع مفعل");
     if (player.slowTimer > 0) badges.push(`⏳ تباطؤ ${player.slowTimer.toFixed(1)}s`);
+    if (combo >= 2) badges.push(`🔥 Combo x${getComboMultiplier()}`);
     if (badges.length) {
       ctx.save();
       ctx.fillStyle = "rgba(15, 23, 42, 0.78)";
