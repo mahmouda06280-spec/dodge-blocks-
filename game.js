@@ -10,6 +10,7 @@
 
   const goBanner = document.getElementById("gameover-banner");
   const goStatsEl = document.getElementById("go-stats");
+  const powerupToastEl = document.getElementById("powerup-toast");
 
   const floorEl = document.getElementById("floor");
   const scoreEl = document.getElementById("score");
@@ -456,6 +457,8 @@
   let running = false, paused = false, lastTime = 0;
   let beamTimer = 0, laserTimer = 0, powerupTimer = 0, coinTimer = 0, bannerTimer = 0, shakeTimer = 0;
   let gameOverTimeout = null;
+  let powerupToastTimer = null;
+  let powerupToastHideTimer = null;
 
   const input = { left: false, right: false, pointerActive: false, targetX: null, lastTap: 0 };
 
@@ -483,15 +486,38 @@
     popups.push({ x, y, text, color, life: 0.78, maxLife: 0.78 });
   }
 
+  function clearPowerupToast() {
+    if (powerupToastTimer) { clearTimeout(powerupToastTimer); powerupToastTimer = null; }
+    if (powerupToastHideTimer) { clearTimeout(powerupToastHideTimer); powerupToastHideTimer = null; }
+    powerupToastEl?.classList.add("hidden", "fade-out");
+  }
+
+  function showPowerupToast(label, accentColor = "#38bdf8") {
+    if (!powerupToastEl) return;
+    clearPowerupToast();
+    powerupToastEl.textContent = label;
+    powerupToastEl.style.borderColor = accentColor;
+    powerupToastEl.style.boxShadow = `0 8px 22px ${accentColor}44`;
+    powerupToastEl.classList.remove("hidden", "fade-out");
+
+    powerupToastTimer = setTimeout(() => {
+      powerupToastEl.classList.add("fade-out");
+      powerupToastHideTimer = setTimeout(() => {
+        powerupToastEl.classList.add("hidden");
+      }, 220);
+    }, 1350);
+  }
+
   function syncHud() {
     floorEl.textContent = String(floor);
     scoreEl.textContent = String(Math.floor(floorScore));
     nextFloorScoreEl.textContent = String(getFloorTarget(floor));
     bestEl.textContent = String(Math.floor(bestScore));
     heartsEl.textContent = "♥".repeat(Math.max(0, lives)) + "♡".repeat(Math.max(0, 3 - lives));
-    const pct = Math.max(0, Math.min(100, Math.round(energy)));
-    energyFillEl.style.width = `${pct}%`;
-    energyTextEl.textContent = `${pct}%`;
+    const target = Math.max(1, getFloorTarget(floor));
+    const progressPct = Math.max(0, Math.min(100, (floorScore / target) * 100));
+    energyFillEl.style.width = `${progressPct.toFixed(1)}%`;
+    energyTextEl.textContent = `${Math.round(progressPct)}%`;
   }
 
   function spawnParticles(x, y, color, count = 14) {
@@ -525,6 +551,7 @@
 
   function resetGame() {
     hideGameOverBanner();
+    clearPowerupToast();
     resizeCanvas(); resetPointerInput();
     player.x = viewW / 2; player.y = viewH - 64;
     player.invulnTimer = 0; player.hasShield = false; player.slowTimer = 0; player.trail = [];
@@ -549,6 +576,7 @@
       if (rafId) cancelAnimationFrame(rafId);
     }
     if (mode !== "gameover") hideGameOverBanner();
+    clearPowerupToast();
 
     window.__dodgeMusic?.pause(true);
     appEl?.classList.add("in-menu");
@@ -617,7 +645,9 @@
     combo = 0; comboTimer = 0;
     if (player.hasShield) {
       player.hasShield = false; player.invulnTimer = 0.7; shakeTimer = 0.16;
-      sfx.shieldBreak(); spawnParticles(x, y, "#38bdf8", 16); addPopup(x, y - 16, "درع!", "#38bdf8");
+      sfx.shieldBreak(); spawnParticles(x, y, "#38bdf8", 16);
+      showPowerupToast("🛡️ انكسر الدرع", "#38bdf8");
+      addPopup(x, y - 16, "درع!", "#38bdf8");
       syncHud(); return;
     }
     lives -= 1; energy = Math.max(0, energy - 16);
@@ -640,9 +670,19 @@
 
   function applyPowerup(type) {
     sfx.powerup();
-    if (type === "shield") { player.hasShield = true; addPopup(player.x, player.y - 20, "🛡️ درع", "#38bdf8"); }
-    else if (type === "slow") { player.slowTimer = 2.4; addPopup(player.x, player.y - 20, "⏳ تباطؤ", "#c084fc"); }
-    else { energy = Math.min(100, energy + 35); addPopup(player.x, player.y - 20, "🔋 +35%", "#34d399"); }
+    if (type === "shield") {
+      player.hasShield = true;
+      showPowerupToast("🛡️ تم تفعيل الدرع", "#38bdf8");
+      addPopup(player.x, player.y - 20, "🛡️ درع", "#38bdf8");
+    } else if (type === "slow") {
+      player.slowTimer = 2.4;
+      showPowerupToast("⏳ تم تفعيل التباطؤ", "#c084fc");
+      addPopup(player.x, player.y - 20, "⏳ تباطؤ", "#c084fc");
+    } else {
+      energy = Math.min(100, energy + 35);
+      showPowerupToast("🔋 شحن طاقة +35%", "#34d399");
+      addPopup(player.x, player.y - 20, "🔋 +35%", "#34d399");
+    }
     syncHud();
   }
 
@@ -688,7 +728,10 @@
       floorScore = 0; floor += 1; bannerTimer = 1.6;
       lives = Math.min(3, lives + 1); energy = 100;
       runCoins += 50; coins += 50; saveProgression();
-      buildBgCache(); addPopup(viewW / 2, viewH / 2 - 60, "+50 🪙", "#fde047"); sfx.levelUp();
+      buildBgCache();
+      showPowerupToast(`🎉 الدور ${floor} • +50 🪙`, "#fde047");
+      addPopup(viewW / 2, viewH / 2 - 60, "+50 🪙", "#fde047");
+      sfx.levelUp();
     }
 
     if (input.pointerActive && input.targetX !== null) player.x += (input.targetX - player.x) * Math.min(1, dt * 15);
