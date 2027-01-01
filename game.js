@@ -21,13 +21,35 @@
   const playBtn = document.getElementById("play-btn");
   const resumeBtn = document.getElementById("resume-btn");
   const homeBtn = document.getElementById("home-btn");
+  const modePanel = document.getElementById("mode-panel");
+  const trackPanel = document.getElementById("track-panel");
   const shopPanel = document.getElementById("shop-panel");
   const coinsCountEl = document.getElementById("coins-count");
+
+  const introOverlay = document.getElementById("intro-overlay");
+  const introPercentEl = document.getElementById("intro-percent");
+  const introStatusEl = document.getElementById("intro-player-status");
+  const introSkipBtn = document.getElementById("intro-skip-btn");
 
   const BEST_KEY = "dodge_blocks_neon_best_v6";
   const COINS_KEY = "dodge_blocks_coins_v1";
   const SKIN_KEY = "dodge_blocks_skin_v1";
   const OWNED_SKINS_KEY = "dodge_blocks_owned_skins_v1";
+  const MODE_KEY = "dodge_blocks_mode_v1";
+  const THEME_KEY = "dodge_blocks_theme_v1";
+
+  const MODES = [
+    { id: "normal", name: "عادي", desc: "سرعة 1.0x", mult: 1.0 },
+    { id: "hard", name: "صعب", desc: "سرعة 1.35x", mult: 1.35 },
+    { id: "hell", name: "جحيم", desc: "سرعة 1.75x", mult: 1.75 }
+  ];
+
+  const FLOOR_THEMES = [
+    { id: "ocean", name: "محيط نيون", artist: "Synth Wave", top: "#071730", mid: "#133668", bot: "#040814", grid: "rgba(56, 189, 248, 0.24)", subGrid: "rgba(56, 189, 248, 0.08)", orbA: "rgba(34, 211, 238, 0.34)", orbB: "rgba(167, 139, 250, 0.26)" },
+    { id: "cyber", name: "سايبربانك", artist: "Neon Pulse", top: "#240844", mid: "#52177e", bot: "#090414", grid: "rgba(244, 114, 182, 0.24)", subGrid: "rgba(244, 114, 182, 0.08)", orbA: "rgba(251, 113, 133, 0.34)", orbB: "rgba(56, 189, 248, 0.26)" },
+    { id: "emerald", name: "زمردي", artist: "Aurora Beat", top: "#04332b", mid: "#0d6e66", bot: "#020e12", grid: "rgba(52, 211, 153, 0.24)", subGrid: "rgba(52, 211, 153, 0.08)", orbA: "rgba(250, 204, 21, 0.28)", orbB: "rgba(34, 211, 238, 0.26)" },
+    { id: "crimson", name: "قرمزي", artist: "Overdrive", top: "#3d0415", mid: "#8f1034", bot: "#0e0308", grid: "rgba(251, 191, 36, 0.24)", subGrid: "rgba(251, 191, 36, 0.08)", orbA: "rgba(244, 114, 182, 0.35)", orbB: "rgba(251, 146, 60, 0.28)" }
+  ];
 
   const SKINS = [
     { id: "classic", name: "نيون أبيض", color: "#ffffff", ring: "#38bdf8", glow: "#38bdf8", price: 0 },
@@ -48,17 +70,12 @@
     { id: "prism", name: "منشور كوني", color: "#ffffff", ring: "#ec4899", glow: "#38bdf8", price: 4500, rainbow: true }
   ];
 
-  const FLOOR_THEMES = [
-    { top: "#071730", mid: "#133668", bot: "#040814", grid: "rgba(56, 189, 248, 0.24)", subGrid: "rgba(56, 189, 248, 0.08)", orbA: "rgba(34, 211, 238, 0.34)", orbB: "rgba(167, 139, 250, 0.26)" },
-    { top: "#240844", mid: "#52177e", bot: "#090414", grid: "rgba(244, 114, 182, 0.24)", subGrid: "rgba(244, 114, 182, 0.08)", orbA: "rgba(251, 113, 133, 0.34)", orbB: "rgba(56, 189, 248, 0.26)" },
-    { top: "#04332b", mid: "#0d6e66", bot: "#020e12", grid: "rgba(52, 211, 153, 0.24)", subGrid: "rgba(52, 211, 153, 0.08)", orbA: "rgba(250, 204, 21, 0.28)", orbB: "rgba(34, 211, 238, 0.26)" },
-    { top: "#3d0415", mid: "#8f1034", bot: "#0e0308", grid: "rgba(251, 191, 36, 0.24)", subGrid: "rgba(251, 191, 36, 0.08)", orbA: "rgba(244, 114, 182, 0.35)", orbB: "rgba(251, 146, 60, 0.28)" }
-  ];
-
   let bestScore = Number(localStorage.getItem(BEST_KEY) || 0);
   let coins = Number(localStorage.getItem(COINS_KEY) || 0);
   let ownedSkins = JSON.parse(localStorage.getItem(OWNED_SKINS_KEY) || '["classic"]');
   let activeSkinId = localStorage.getItem(SKIN_KEY) || "classic";
+  let activeModeId = localStorage.getItem(MODE_KEY) || "hard";
+  let activeThemeId = localStorage.getItem(THEME_KEY) || "ocean";
   if (!ownedSkins.includes("classic")) ownedSkins.push("classic");
 
   bestEl.textContent = String(bestScore);
@@ -68,11 +85,60 @@
     return SKINS.find((s) => s.id === activeSkinId) || SKINS[0];
   }
 
+  function getActiveMode() {
+    return MODES.find((m) => m.id === activeModeId) || MODES[1];
+  }
+
+  function getActiveThemeIndex() {
+    const idx = FLOOR_THEMES.findIndex((t) => t.id === activeThemeId);
+    return idx >= 0 ? idx : 0;
+  }
+
   function saveProgression() {
     localStorage.setItem(COINS_KEY, String(coins));
     localStorage.setItem(OWNED_SKINS_KEY, JSON.stringify(ownedSkins));
     localStorage.setItem(SKIN_KEY, activeSkinId);
+    localStorage.setItem(MODE_KEY, activeModeId);
+    localStorage.setItem(THEME_KEY, activeThemeId);
     if (coinsCountEl) coinsCountEl.textContent = String(coins);
+  }
+
+  function renderModes() {
+    if (!modePanel) return;
+    modePanel.innerHTML = "";
+    for (const m of MODES) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "choice-card" + (m.id === activeModeId ? " active" : "");
+      btn.innerHTML = `<strong>${m.name}</strong><span>${m.desc}</span>`;
+      btn.addEventListener("click", () => {
+        activeModeId = m.id;
+        saveProgression();
+        sfx.powerup();
+        renderModes();
+      });
+      modePanel.appendChild(btn);
+    }
+  }
+
+  function renderTracks() {
+    if (!trackPanel) return;
+    trackPanel.innerHTML = "";
+    for (const t of FLOOR_THEMES) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "choice-card" + (t.id === activeThemeId ? " active" : "");
+      btn.innerHTML = `<strong>${t.name}</strong><span>${t.artist}</span>`;
+      btn.addEventListener("click", () => {
+        activeThemeId = t.id;
+        saveProgression();
+        buildBgCache();
+        draw();
+        sfx.powerup();
+        renderTracks();
+      });
+      trackPanel.appendChild(btn);
+    }
   }
 
   function renderShop() {
@@ -172,17 +238,19 @@
 
   window.__dodgeIsSoundEnabled = () => soundEnabled;
 
-  soundBtn.addEventListener("click", () => {
+  function toggleSound() {
     soundEnabled = !soundEnabled;
     soundBtn.textContent = soundEnabled ? "🔊" : "🔇";
     if (menuSoundBtn) menuSoundBtn.textContent = soundEnabled ? "🔊 الصوت" : "🔇 مكتوم";
     syncMusicState();
     if (soundEnabled) { ensureAudio(); sfx.levelUp(); }
-  });
+  }
+
+  soundBtn.addEventListener("click", toggleSound);
 
   let viewW = 800;
   let viewH = 520;
-  let cachedFloor = -1;
+  let cachedThemeKey = "";
   let bgCache = null;
   let rafId = 0;
 
@@ -198,6 +266,12 @@
   };
 
   let playerLaser = { active: false, timer: 0, duration: 0.22, width: 16, cost: 14 };
+  let floor = 1;
+
+  function getTheme() {
+    const baseIdx = getActiveThemeIndex();
+    return FLOOR_THEMES[(baseIdx + floor - 1) % FLOOR_THEMES.length];
+  }
 
   function buildBgCache() {
     const off = document.createElement("canvas");
@@ -207,7 +281,7 @@
     const octx = off.getContext("2d");
     octx.setTransform(scale, 0, 0, scale, 0, 0);
 
-    const theme = FLOOR_THEMES[(floor - 1) % FLOOR_THEMES.length];
+    const theme = getTheme();
     const grad = octx.createLinearGradient(0, 0, 0, viewH);
     grad.addColorStop(0, theme.top);
     grad.addColorStop(0.55, theme.mid);
@@ -227,7 +301,6 @@
     octx.fillStyle = orb2;
     octx.fillRect(0, 0, viewW, viewH);
 
-    // شبكة فرعية ناعمة + شبكة رئيسية حادة
     octx.strokeStyle = theme.subGrid;
     octx.lineWidth = 0.7;
     for (let x = 0; x <= viewW; x += 22) {
@@ -243,7 +316,7 @@
     }
 
     bgCache = off;
-    cachedFloor = floor;
+    cachedThemeKey = `${activeThemeId}-${floor}`;
   }
 
   function resizeCanvas() {
@@ -282,7 +355,6 @@
   let floorScore = 0;
   let totalScore = 0;
   let runCoins = 0;
-  let floor = 1;
   let lives = 3;
   let energy = 100;
   let combo = 0;
@@ -315,9 +387,10 @@
   function getFloorTarget(f) { return f * 1000; }
 
   function getSpeedMultiplier(f) {
-    if (f <= 1) return 1.35;
-    if (f === 2) return 2.55;
-    return 2.55 + (f - 2) * 0.48;
+    const modeMult = getActiveMode().mult;
+    if (f <= 1) return 1.35 * modeMult;
+    if (f === 2) return 2.55 * modeMult;
+    return (2.55 + (f - 2) * 0.48) * modeMult;
   }
 
   function getEffectiveSpeedMultiplier() {
@@ -398,6 +471,8 @@
 
     window.__dodgeMusic?.pause(true);
     appEl?.classList.add("in-menu");
+    renderModes();
+    renderTracks();
     renderShop();
 
     if (mode === "pause") {
@@ -677,10 +752,12 @@
       ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
     }
 
-    if (!bgCache || cachedFloor !== floor) buildBgCache();
+    const themeKey = `${activeThemeId}-${floor}`;
+    if (!bgCache || cachedThemeKey !== themeKey) buildBgCache();
     ctx.drawImage(bgCache, 0, 0, viewW, viewH);
 
-    ctx.strokeStyle = FLOOR_THEMES[(floor - 1) % FLOOR_THEMES.length].grid;
+    const theme = getTheme();
+    ctx.strokeStyle = theme.grid;
     ctx.lineWidth = 1.15;
     for (let y = -44 + gridOffset; y < viewH; y += 44) {
       ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(viewW, y); ctx.stroke();
@@ -873,7 +950,7 @@
     if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") input.right = true;
     if (running && !paused && (e.key === " " || e.key === "f" || e.key === "F")) { e.preventDefault(); firePlayerLaser(); }
     if (e.key === "p" || e.key === "P") { if (running) (paused ? resumeGame() : openMenu("pause")); }
-    if (e.key === "m" || e.key === "M") soundBtn.click();
+    if (e.key === "m" || e.key === "M") toggleSound();
     if (e.key === "r" || e.key === "R") startGame();
   });
 
@@ -888,8 +965,30 @@
   pauseBtn.addEventListener("click", () => openMenu("pause"));
   window.addEventListener("resize", resizeCanvas);
 
+  function runIntroSplash() {
+    if (!introOverlay) return;
+    const approxLevel = Math.max(1, Math.floor(bestScore / 1000) + 1);
+    if (introStatusEl) introStatusEl.textContent = `المستوى ${approxLevel} • ${coins} 🪙`;
+
+    let pct = 0;
+    const timer = setInterval(() => {
+      pct = Math.min(100, pct + Math.floor(14 + Math.random() * 18));
+      if (introPercentEl) introPercentEl.textContent = `${pct}%`;
+      if (pct >= 100) {
+        clearInterval(timer);
+        setTimeout(() => introOverlay.classList.add("hidden"), 220);
+      }
+    }, 150);
+
+    introSkipBtn?.addEventListener("click", () => {
+      clearInterval(timer);
+      introOverlay.classList.add("hidden");
+    }, { once: true });
+  }
+
   resizeCanvas();
   syncHud();
   draw();
   openMenu("home");
+  runIntroSplash();
 })(); 
