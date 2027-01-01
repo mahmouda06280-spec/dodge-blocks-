@@ -37,7 +37,6 @@
       background: radial-gradient(circle at 50% 0%, rgba(34, 211, 238, 0.14), transparent 55%), #050712;
     }
 
-    /* شريط علوي ثابت ومضغوط */
     #top-bar {
       position: relative;
       z-index: 20;
@@ -101,7 +100,6 @@
     }
     .icon-btn:active { transform: scale(0.95); }
 
-    /* ساحة اللعب الكاملة */
     #arena {
       position: relative;
       flex: 1 1 auto;
@@ -115,7 +113,6 @@
       display: block;
     }
 
-    /* شريط تقدم الدور أعلى الكانفاس */
     #energy-strip {
       position: absolute;
       top: 10px;
@@ -139,7 +136,6 @@
 
     #energy-text { display: none; }
 
-    /* إشعار علوي عند التقاط الأدوات */
     #powerup-toast {
       position: absolute;
       top: 26px;
@@ -163,7 +159,6 @@
       transform: translateX(-50%) translateY(-8px);
     }
 
-    /* زر ليزر عائم للموبايل */
     #fab-laser {
       position: fixed;
       left: 18px;
@@ -189,7 +184,6 @@
       display: none;
     }
 
-    /* لافتة GAME OVER سريعة وتقبل التخطي الفوري باللمس */
     #gameover-banner {
       position: fixed;
       inset: 0;
@@ -204,6 +198,11 @@
       background: radial-gradient(circle at 50% 50%, rgba(15, 23, 42, 0.45), rgba(5, 7, 18, 0.78) 75%);
       backdrop-filter: blur(7px);
       animation: goPopIn 0.18s cubic-bezier(0.2, 0.9, 0.3, 1.1);
+    }
+
+    .lite-gfx #gameover-banner {
+      backdrop-filter: none;
+      background: rgba(5, 7, 18, 0.88);
     }
 
     .go-glitch {
@@ -242,7 +241,6 @@
       50% { transform: scale(1.03); }
     }
 
-    /* شاشة الافتتاح والتحميل */
     .intro-overlay {
       position: fixed;
       inset: 0;
@@ -322,7 +320,6 @@
       touch-action: manipulation;
     }
 
-    /* شاشة الدخول / الإيقاف / النهاية */
     #menu-screen {
       position: fixed;
       inset: 0;
@@ -414,6 +411,12 @@
       gap: 8px;
     }
 
+    .perf-panel {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 6px;
+    }
+
     .track-panel {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -421,7 +424,7 @@
     }
 
     .choice-card {
-      padding: 10px 12px;
+      padding: 10px 10px;
       border-radius: 12px;
       border: 1px solid rgba(148, 163, 184, 0.24);
       background: rgba(7, 11, 24, 0.85);
@@ -430,8 +433,8 @@
       cursor: pointer;
       touch-action: manipulation;
     }
-    .choice-card strong { display: block; font-size: 13px; }
-    .choice-card span { display: block; font-size: 11px; color: #cbd5e1; margin-top: 2px; }
+    .choice-card strong { display: block; font-size: 12.5px; }
+    .choice-card span { display: block; font-size: 10.5px; color: #cbd5e1; margin-top: 2px; }
     .choice-card.active {
       border-color: #38bdf8;
       background: rgba(14, 116, 144, 0.24);
@@ -610,6 +613,12 @@
     <div class="menu-card">
       <div class="card-title">اختار وضع اللعب</div>
       <div id="mode-panel" class="mode-panel"></div>
+
+      <div class="card-title">جودة الجرافيك</div>
+      <div id="gfx-panel" class="perf-panel"></div>
+
+      <div class="card-title">حد الفريمات (FPS)</div>
+      <div id="fps-panel" class="perf-panel"></div>
 
       <div class="card-title">اختار ثيم المسار / الموسيقى</div>
       <div id="track-panel" class="track-panel"></div>
