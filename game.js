@@ -26,6 +26,8 @@
   const resumeBtn = document.getElementById("resume-btn");
   const homeBtn = document.getElementById("home-btn");
   const modePanel = document.getElementById("mode-panel");
+  const gfxPanel = document.getElementById("gfx-panel");
+  const fpsPanel = document.getElementById("fps-panel");
   const trackPanel = document.getElementById("track-panel");
   const shopPanel = document.getElementById("shop-panel");
   const coinsCountEl = document.getElementById("coins-count");
@@ -41,6 +43,8 @@
   const OWNED_SKINS_KEY = "dodge_blocks_owned_skins_v1";
   const MODE_KEY = "dodge_blocks_mode_v1";
   const THEME_KEY = "dodge_blocks_theme_v1";
+  const GFX_KEY = "dodge_blocks_gfx_v1";
+  const FPS_KEY = "dodge_blocks_fps_v1";
 
   const MODES = [
     { id: "normal", name: "عادي", desc: "سرعة 1.0x", mult: 1.0 },
@@ -48,7 +52,20 @@
     { id: "hell", name: "جحيم", desc: "سرعة 1.75x", mult: 1.75 }
   ];
 
-  // 8 ثيمات + ألحان مدمجة ناعمة ومتنوعة (Pad + Bass + Pluck عبر Low-Pass Filter)
+  const GFX_MODES = [
+    { id: "auto", name: "تلقائي", desc: "حسب الجهاز" },
+    { id: "lite", name: "خفيف", desc: "أقل ضغط" },
+    { id: "high", name: "مرتفع", desc: "متوازن" },
+    { id: "ultra", name: "ألترا", desc: "أقصى جودة" }
+  ];
+
+  const FPS_MODES = [
+    { id: 30, name: "30 FPS", desc: "توفير" },
+    { id: 60, name: "60 FPS", desc: "سلس" },
+    { id: 90, name: "90 FPS", desc: "فائق" },
+    { id: 0, name: "مفتوح", desc: "الشاشة" }
+  ];
+
   const FLOOR_THEMES = [
     {
       id: "ocean", name: "محيط نيون", artist: "Chill Synth 116 BPM",
@@ -157,10 +174,37 @@
   let activeSkinId = localStorage.getItem(SKIN_KEY) || "classic";
   let activeModeId = localStorage.getItem(MODE_KEY) || "hard";
   let activeThemeId = localStorage.getItem(THEME_KEY) || "ocean";
+  let activeGfxId = localStorage.getItem(GFX_KEY) || "auto";
+  let targetFps = Number(localStorage.getItem(FPS_KEY) ?? 60);
   if (!ownedSkins.includes("classic")) ownedSkins.push("classic");
 
   bestEl.textContent = String(bestScore);
   if (coinsCountEl) coinsCountEl.textContent = String(coins);
+
+  function getResolvedGfx() {
+    if (activeGfxId !== "auto") return activeGfxId;
+    const cores = navigator.hardwareConcurrency || 4;
+    const lowMem = (navigator.deviceMemory || 4) <= 3;
+    if (cores <= 4 || lowMem) return "lite";
+    if (cores >= 8 && (window.devicePixelRatio || 1) >= 2.2) return "ultra";
+    return "high";
+  }
+
+  function getGfxConfig() {
+    const resolved = getResolvedGfx();
+    if (resolved === "lite") {
+      return { id: "lite", maxDpr: 1.5, bgScale: 1.25, maxParticles: 45, starCount: 36, glowBlur: 0, trailLen: 7 };
+    }
+    if (resolved === "ultra") {
+      return { id: "ultra", maxDpr: 3.0, bgScale: 3.0, maxParticles: 160, starCount: 110, glowBlur: 14, trailLen: 18 };
+    }
+    return { id: "high", maxDpr: 2.25, bgScale: 2.0, maxParticles: 100, starCount: 72, glowBlur: 6, trailLen: 13 };
+  }
+
+  function applyGfxClass() {
+    const resolved = getResolvedGfx();
+    appEl?.classList.toggle("lite-gfx", resolved === "lite");
+  }
 
   function getActiveSkin() { return SKINS.find((s) => s.id === activeSkinId) || SKINS[0]; }
   function getActiveMode() { return MODES.find((m) => m.id === activeModeId) || MODES[1]; }
@@ -175,6 +219,8 @@
     localStorage.setItem(SKIN_KEY, activeSkinId);
     localStorage.setItem(MODE_KEY, activeModeId);
     localStorage.setItem(THEME_KEY, activeThemeId);
+    localStorage.setItem(GFX_KEY, activeGfxId);
+    localStorage.setItem(FPS_KEY, String(targetFps));
     if (coinsCountEl) coinsCountEl.textContent = String(coins);
   }
 
@@ -193,6 +239,46 @@
         renderModes();
       });
       modePanel.appendChild(btn);
+    }
+  }
+
+  function renderGfxModes() {
+    if (!gfxPanel) return;
+    gfxPanel.innerHTML = "";
+    for (const g of GFX_MODES) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "choice-card" + (g.id === activeGfxId ? " active" : "");
+      const sub = g.id === "auto" ? `الآن: ${getResolvedGfx()}` : g.desc;
+      btn.innerHTML = `<strong>${g.name}</strong><span>${sub}</span>`;
+      btn.addEventListener("click", () => {
+        activeGfxId = g.id;
+        saveProgression();
+        applyGfxClass();
+        resizeCanvas();
+        draw();
+        sfx.powerup();
+        renderGfxModes();
+      });
+      gfxPanel.appendChild(btn);
+    }
+  }
+
+  function renderFpsModes() {
+    if (!fpsPanel) return;
+    fpsPanel.innerHTML = "";
+    for (const f of FPS_MODES) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "choice-card" + (f.id === targetFps ? " active" : "");
+      btn.innerHTML = `<strong>${f.name}</strong><span>${f.desc}</span>`;
+      btn.addEventListener("click", () => {
+        targetFps = f.id;
+        saveProgression();
+        sfx.powerup();
+        renderFpsModes();
+      });
+      fpsPanel.appendChild(btn);
     }
   }
 
@@ -257,7 +343,6 @@
     }
   }
 
-  // ===== الصوت والموسيقى المدمجة الناعمة =====
   let audioCtx = null;
   let soundEnabled = true;
   let bgmTimer = 0;
@@ -400,8 +485,9 @@
   }
 
   function buildBgCache() {
+    const gfx = getGfxConfig();
     const off = document.createElement("canvas");
-    const scale = 2.6;
+    const scale = gfx.bgScale;
     off.width = Math.max(1, Math.round(viewW * scale));
     off.height = Math.max(1, Math.round(viewH * scale));
     const octx = off.getContext("2d");
@@ -412,13 +498,15 @@
     grad.addColorStop(0, theme.top); grad.addColorStop(0.55, theme.mid); grad.addColorStop(1, theme.bot);
     octx.fillStyle = grad; octx.fillRect(0, 0, viewW, viewH);
 
-    const orb1 = octx.createRadialGradient(viewW * 0.22, viewH * 0.2, 10, viewW * 0.22, viewH * 0.2, Math.min(viewW, viewH) * 0.48);
-    orb1.addColorStop(0, theme.orbA); orb1.addColorStop(1, "rgba(0,0,0,0)");
-    octx.fillStyle = orb1; octx.fillRect(0, 0, viewW, viewH);
+    if (gfx.id !== "lite") {
+      const orb1 = octx.createRadialGradient(viewW * 0.22, viewH * 0.2, 10, viewW * 0.22, viewH * 0.2, Math.min(viewW, viewH) * 0.48);
+      orb1.addColorStop(0, theme.orbA); orb1.addColorStop(1, "rgba(0,0,0,0)");
+      octx.fillStyle = orb1; octx.fillRect(0, 0, viewW, viewH);
 
-    const orb2 = octx.createRadialGradient(viewW * 0.8, viewH * 0.34, 10, viewW * 0.8, viewH * 0.34, Math.min(viewW, viewH) * 0.44);
-    orb2.addColorStop(0, theme.orbB); orb2.addColorStop(1, "rgba(0,0,0,0)");
-    octx.fillStyle = orb2; octx.fillRect(0, 0, viewW, viewH);
+      const orb2 = octx.createRadialGradient(viewW * 0.8, viewH * 0.34, 10, viewW * 0.8, viewH * 0.34, Math.min(viewW, viewH) * 0.44);
+      orb2.addColorStop(0, theme.orbB); orb2.addColorStop(1, "rgba(0,0,0,0)");
+      octx.fillStyle = orb2; octx.fillRect(0, 0, viewW, viewH);
+    }
 
     octx.strokeStyle = theme.subGrid; octx.lineWidth = 0.7;
     for (let x = 0; x <= viewW; x += 22) { octx.beginPath(); octx.moveTo(x, 0); octx.lineTo(x, viewH); octx.stroke(); }
@@ -427,13 +515,14 @@
     for (let y = 0; y <= viewH; y += 44) { octx.beginPath(); octx.moveTo(0, y); octx.lineTo(viewW, y); octx.stroke(); }
 
     bgCache = off;
-    cachedThemeKey = `${activeThemeId}-${floor}`;
+    cachedThemeKey = `${activeThemeId}-${floor}-${gfx.id}`;
   }
 
   function resizeCanvas() {
+    applyGfxClass();
+    const gfx = getGfxConfig();
     const rect = canvas.getBoundingClientRect();
-    const isMobile = window.matchMedia("(max-width: 720px)").matches;
-    const dpr = Math.min(Math.max(window.devicePixelRatio || 1, isMobile ? 3.0 : 2.0), 3.0);
+    const dpr = Math.min(window.devicePixelRatio || 1, gfx.maxDpr);
     viewW = Math.max(320, rect.width);
     viewH = Math.max(320, rect.height);
     canvas.width = Math.round(viewW * dpr);
@@ -444,17 +533,17 @@
     buildBgCache();
   }
 
-  const stars = Array.from({ length: 76 }, () => ({
+  const stars = Array.from({ length: 110 }, () => ({
     x: Math.random(), y: Math.random(), r: 1.1 + Math.random() * 2.5,
     speed: 0.04 + Math.random() * 0.1, hue: [190, 270, 330, 48, 155, 18][Math.floor(Math.random() * 6)]
   }));
 
   let beams = [], lasers = [], powerups = [], coinDrops = [], particles = [], popups = [];
-  const MAX_PARTICLES = 110, MAX_POPUPS = 22;
+  const MAX_POPUPS = 22;
 
   let gridOffset = 0, timeSec = 0, floorScore = 0, totalScore = 0, runCoins = 0;
   let lives = 3, energy = 100, combo = 0, maxCombo = 0, comboTimer = 0;
-  let running = false, paused = false, lastTime = 0;
+  let running = false, paused = false, lastTime = 0, lastFrameTime = 0;
   let beamTimer = 0, laserTimer = 0, powerupTimer = 0, coinTimer = 0, bannerTimer = 0, shakeTimer = 0;
   let gameOverTimeout = null;
   let powerupToastTimer = null;
@@ -521,8 +610,9 @@
   }
 
   function spawnParticles(x, y, color, count = 14) {
+    const maxP = getGfxConfig().maxParticles;
     for (let i = 0; i < count; i++) {
-      if (particles.length >= MAX_PARTICLES) particles.shift();
+      if (particles.length >= maxP) particles.shift();
       const ang = Math.random() * Math.PI * 2;
       const spd = 75 + Math.random() * 220;
       particles.push({ x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, life: 0.3 + Math.random() * 0.24, maxLife: 0.54, color });
@@ -580,7 +670,7 @@
 
     window.__dodgeMusic?.pause(true);
     appEl?.classList.add("in-menu");
-    renderModes(); renderTracks(); renderShop();
+    renderModes(); renderGfxModes(); renderFpsModes(); renderTracks(); renderShop();
 
     if (mode === "pause") {
       menuTitle.textContent = "إيقاف مؤقت";
@@ -596,7 +686,7 @@
       menuTitle.textContent = "DodgeBlocks";
       menuMsg.textContent = "8 ألحان مدمجة ناعمة + أغانيك المحلية — اسحب للتحرك ولمسة مزدوجة أو ⚡ لليزر.";
       playBtn.textContent = "ابدأ اللعب";
-      resumeBtn.classList.add("hidden"); homeBtn.classList.add("hidden");
+      resumeBtn.classList.add("hidden"); homeBtn.classList.remove("hidden");
     }
     menuScreen.classList.remove("hidden");
     draw();
@@ -607,7 +697,8 @@
     running = true; paused = false;
     appEl?.classList.remove("in-menu"); menuScreen.classList.add("hidden");
     if (soundEnabled && window.__dodgeMusic?.hasTracks) window.__dodgeMusic.resume();
-    lastTime = performance.now(); scheduleLoop();
+    const now = performance.now();
+    lastTime = now; lastFrameTime = now; scheduleLoop();
   }
 
   function resumeGame() {
@@ -617,7 +708,8 @@
     appEl?.classList.remove("in-menu"); menuScreen.classList.add("hidden");
     resizeCanvas();
     if (soundEnabled && window.__dodgeMusic?.hasTracks) window.__dodgeMusic.resume();
-    lastTime = performance.now(); draw(); scheduleLoop();
+    const now = performance.now();
+    lastTime = now; lastFrameTime = now; draw(); scheduleLoop();
   }
 
   function gameOver() {
@@ -719,7 +811,13 @@
     const mult = getEffectiveSpeedMultiplier();
     gridOffset = (gridOffset + 170 * mult * dt) % 44;
 
-    for (const s of stars) { s.y += s.speed * mult * dt; if (s.y > 1) { s.y = 0; s.x = Math.random(); } }
+    const gfx = getGfxConfig();
+    const starLimit = Math.min(stars.length, gfx.starCount);
+    for (let i = 0; i < starLimit; i++) {
+      const s = stars[i];
+      s.y += s.speed * mult * dt;
+      if (s.y > 1) { s.y = 0; s.x = Math.random(); }
+    }
 
     const deltaScore = dt * (50 + Math.min(110, (floor - 1) * 20));
     floorScore += deltaScore; totalScore += deltaScore;
@@ -742,7 +840,7 @@
     player.x = Math.max(player.r + 12, Math.min(viewW - player.r - 12, player.x));
 
     player.trail.unshift({ x: player.x, y: player.y });
-    if (player.trail.length > 14) player.trail.pop();
+    if (player.trail.length > gfx.trailLen) player.trail.pop();
 
     if (player.invulnTimer > 0) player.invulnTimer = Math.max(0, player.invulnTimer - dt);
     if (player.slowTimer > 0) player.slowTimer = Math.max(0, player.slowTimer - dt);
@@ -813,10 +911,14 @@
   }
 
   function draw() {
+    const gfx = getGfxConfig();
     ctx.save();
-    if (shakeTimer > 0) { const mag = shakeTimer * 22; ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag); }
+    if (shakeTimer > 0 && gfx.id !== "lite") {
+      const mag = shakeTimer * 22;
+      ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
+    }
 
-    const themeKey = `${activeThemeId}-${floor}`;
+    const themeKey = `${activeThemeId}-${floor}-${gfx.id}`;
     if (!bgCache || cachedThemeKey !== themeKey) buildBgCache();
     ctx.drawImage(bgCache, 0, 0, viewW, viewH);
 
@@ -824,7 +926,12 @@
     ctx.strokeStyle = theme.grid; ctx.lineWidth = 1.15;
     for (let y = -44 + gridOffset; y < viewH; y += 44) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(viewW, y); ctx.stroke(); }
 
-    for (const s of stars) { ctx.fillStyle = `hsla(${s.hue}, 96%, 78%, 0.78)`; ctx.beginPath(); ctx.arc(s.x * viewW, s.y * viewH, s.r, 0, Math.PI * 2); ctx.fill(); }
+    const starLimit = Math.min(stars.length, gfx.starCount);
+    for (let i = 0; i < starLimit; i++) {
+      const s = stars[i];
+      ctx.fillStyle = `hsla(${s.hue}, 96%, 78%, 0.78)`;
+      ctx.beginPath(); ctx.arc(s.x * viewW, s.y * viewH, s.r, 0, Math.PI * 2); ctx.fill();
+    }
 
     for (const c of coinDrops) {
       const pulse = 1 + Math.sin(timeSec * 8 + c.phase) * 0.1;
@@ -845,15 +952,14 @@
     for (const l of lasers) {
       if (l.state === "warn") { ctx.fillStyle = "rgba(244, 63, 94, 0.26)"; ctx.fillRect(l.x, l.y, l.w, l.h); ctx.strokeStyle = "#fda4af"; ctx.lineWidth = 2.4; ctx.strokeRect(l.x, l.y, l.w, l.h); }
       else {
-        const grad = l.mode === "h" ? ctx.createLinearGradient(0, l.y, 0, l.y + l.h) : ctx.createLinearGradient(l.x, 0, l.x + l.w, 0);
-        grad.addColorStop(0, "rgba(244, 63, 94, 0.15)"); grad.addColorStop(0.5, "#ffffff"); grad.addColorStop(1, "rgba(244, 63, 94, 0.15)");
-        ctx.fillStyle = grad; ctx.fillRect(l.x, l.y, l.w, l.h);
+        ctx.fillStyle = gfx.id === "lite" ? "#ffffff" : "rgba(255, 255, 255, 0.92)";
+        ctx.fillRect(l.x, l.y, l.w, l.h);
       }
     }
 
     for (const b of beams) {
       ctx.fillStyle = b.color; ctx.beginPath(); ctx.roundRect(b.x, b.y, b.w, b.h, 9); ctx.fill();
-      ctx.strokeStyle = "rgba(255,255,255,0.6)"; ctx.lineWidth = 1.5; ctx.stroke();
+      if (gfx.id !== "lite") { ctx.strokeStyle = "rgba(255,255,255,0.6)"; ctx.lineWidth = 1.5; ctx.stroke(); }
     }
 
     const skin = getActiveSkin();
@@ -862,9 +968,10 @@
 
     if (playerLaser.active) {
       const lx = player.x - playerLaser.width / 2;
-      const core = ctx.createLinearGradient(0, player.y, 0, 0);
-      core.addColorStop(0, "#ffffff"); core.addColorStop(0.45, glowColor); core.addColorStop(1, "rgba(255,255,255,0.2)");
-      ctx.fillStyle = core; ctx.fillRect(lx, 0, playerLaser.width, player.y);
+      ctx.fillStyle = glowColor;
+      ctx.fillRect(lx, 0, playerLaser.width, player.y);
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(lx + playerLaser.width * 0.28, 0, playerLaser.width * 0.44, player.y);
     }
 
     for (let i = player.trail.length - 1; i >= 0; i--) {
@@ -876,9 +983,11 @@
 
     const blink = player.invulnTimer > 0 && Math.floor(player.invulnTimer * 18) % 2 === 0;
     if (!blink) {
+      if (gfx.glowBlur > 0) { ctx.shadowColor = glowColor; ctx.shadowBlur = gfx.glowBlur; }
       const orb = ctx.createRadialGradient(player.x - 5, player.y - 5, 2, player.x, player.y, player.r);
       orb.addColorStop(0, skin.color); orb.addColorStop(1, ringColor);
       ctx.fillStyle = orb; ctx.beginPath(); ctx.arc(player.x, player.y, player.r, 0, Math.PI * 2); ctx.fill();
+      ctx.shadowBlur = 0;
       ctx.strokeStyle = glowColor; ctx.lineWidth = 3.2; ctx.stroke();
       if (player.hasShield) { ctx.strokeStyle = "#7dd3fc"; ctx.lineWidth = 3.6; ctx.beginPath(); ctx.arc(player.x, player.y, player.r + 12 + Math.sin(timeSec * 9) * 2.5, 0, Math.PI * 2); ctx.stroke(); }
     }
@@ -900,8 +1009,16 @@
 
   function loop(now) {
     if (!running || paused) return;
+    const stepMs = targetFps > 0 ? 1000 / targetFps : 0;
+    if (stepMs > 0 && now - lastFrameTime < stepMs - 0.5) {
+      scheduleLoop();
+      return;
+    }
     const dt = Math.min(0.05, (now - lastTime) / 1000);
-    lastTime = now; update(dt); draw();
+    lastTime = now;
+    lastFrameTime = now;
+    update(dt);
+    draw();
     if (running && !paused) scheduleLoop();
   }
 
