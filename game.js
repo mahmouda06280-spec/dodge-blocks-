@@ -66,95 +66,70 @@
     { id: 0, name: "مفتوح", desc: "الشاشة" }
   ];
 
-  // 8 ثيمات + ألحان مختلفة لكل دور (pattern, wave, swing, bpm, filterHz)
   const FLOOR_THEMES = [
     {
-      id: "ocean", name: "محيط نيون", artist: "Chill Synth 116 BPM",
-      pattern: "chill", wave: "sine", swing: 0.0,
+      id: "ocean", name: "محيط نيون", artist: "Synth Groove 118 BPM",
       top: "#071730", mid: "#133668", bot: "#040814",
       grid: "rgba(56, 189, 248, 0.24)", subGrid: "rgba(56, 189, 248, 0.08)",
       orbA: "rgba(34, 211, 238, 0.34)", orbB: "rgba(167, 139, 250, 0.26)",
-      bpm: 116, filterHz: 1350,
-      pad: [220, 261.63, 329.63, 392.0],
-      bass: [110, 110, 130.81, 146.83, 110, 110, 164.81, 146.83],
-      arp: [440, 523.25, 659.25, 523.25, 587.33, 659.25, 783.99, 659.25]
+      filterHz: 1650, wave: "triangle",
+      arp: [440, 523.25, 659.25, 587.33]
     },
     {
-      id: "cyber", name: "سايبربانك", artist: "Midnight Wave 122 BPM",
-      pattern: "pulse", wave: "triangle", swing: 0.08,
+      id: "cyber", name: "سايبربانك", artist: "Electro Wave 128 BPM",
       top: "#240844", mid: "#52177e", bot: "#090414",
       grid: "rgba(244, 114, 182, 0.24)", subGrid: "rgba(244, 114, 182, 0.08)",
       orbA: "rgba(251, 113, 133, 0.34)", orbB: "rgba(56, 189, 248, 0.26)",
-      bpm: 122, filterHz: 1500,
-      pad: [246.94, 293.66, 369.99, 493.88],
-      bass: [92.5, 92.5, 110, 123.47, 92.5, 138.59, 146.83, 123.47],
-      arp: [369.99, 493.88, 554.37, 739.99, 659.25, 554.37, 493.88, 369.99]
+      filterHz: 1900, wave: "sawtooth",
+      arp: [739.99, 659.25, 554.37, 493.88]
     },
     {
-      id: "emerald", name: "زمردي", artist: "Lo-Fi Horizon 108 BPM",
-      pattern: "swing", wave: "sine", swing: 0.16,
+      id: "emerald", name: "زمردي", artist: "Lo-Fi Beat 104 BPM",
       top: "#04332b", mid: "#0d6e66", bot: "#020e12",
       grid: "rgba(52, 211, 153, 0.24)", subGrid: "rgba(52, 211, 153, 0.08)",
       orbA: "rgba(250, 204, 21, 0.28)", orbB: "rgba(34, 211, 238, 0.26)",
-      bpm: 108, filterHz: 1150,
-      pad: [261.63, 329.63, 392.0, 493.88],
-      bass: [130.81, 130.81, 164.81, 196.0, 146.83, 146.83, 174.61, 220.0],
-      arp: [523.25, 659.25, 783.99, 659.25, 587.33, 493.88, 523.25, 392.0]
+      filterHz: 1200, wave: "sine",
+      arp: [523.25, 659.25, 783.99, 659.25]
     },
     {
-      id: "crimson", name: "قرمزي", artist: "Velvet Drive 126 BPM",
-      pattern: "arp", wave: "triangle", swing: 0.05,
+      id: "crimson", name: "قرمزي", artist: "Dark Drive 134 BPM",
       top: "#3d0415", mid: "#8f1034", bot: "#0e0308",
       grid: "rgba(251, 191, 36, 0.24)", subGrid: "rgba(251, 191, 36, 0.08)",
       orbA: "rgba(244, 114, 182, 0.35)", orbB: "rgba(251, 146, 60, 0.28)",
-      bpm: 126, filterHz: 1420,
-      pad: [220.0, 261.63, 329.63, 440.0],
-      bass: [82.41, 82.41, 98.0, 110.0, 123.47, 110.0, 98.0, 73.42],
-      arp: [329.63, 440.0, 493.88, 659.25, 587.33, 493.88, 440.0, 329.63]
+      filterHz: 2100, wave: "sawtooth",
+      arp: [659.25, 587.33, 783.99, 739.99]
     },
     {
-      id: "solar", name: "شمس الصحراء", artist: "Amber Lounge 112 BPM",
-      pattern: "swing", wave: "sine", swing: 0.14,
+      id: "solar", name: "شمس الصحراء", artist: "Desert Bounce 114 BPM",
       top: "#3b1706", mid: "#8a3b12", bot: "#120703",
       grid: "rgba(251, 146, 60, 0.25)", subGrid: "rgba(251, 146, 60, 0.08)",
       orbA: "rgba(250, 204, 21, 0.34)", orbB: "rgba(244, 63, 94, 0.25)",
-      bpm: 112, filterHz: 1200,
-      pad: [233.08, 293.66, 349.23, 466.16],
-      bass: [116.54, 116.54, 130.81, 155.56, 174.61, 155.56, 130.81, 103.83],
-      arp: [466.16, 587.33, 698.46, 587.33, 523.25, 466.16, 587.33, 392.0]
+      filterHz: 1450, wave: "triangle",
+      arp: [466.16, 587.33, 698.46, 783.99]
     },
     {
-      id: "galaxy", name: "مجرة بنفسجية", artist: "Starlight Pad 114 BPM",
-      pattern: "chill", wave: "sine", swing: 0.04,
+      id: "galaxy", name: "مجرة بنفسجية", artist: "Cosmic Pulse 112 BPM",
       top: "#14082e", mid: "#31166b", bot: "#06030f",
       grid: "rgba(167, 139, 250, 0.26)", subGrid: "rgba(167, 139, 250, 0.09)",
       orbA: "rgba(192, 132, 252, 0.36)", orbB: "rgba(45, 212, 191, 0.25)",
-      bpm: 114, filterHz: 1100,
-      pad: [196.0, 293.66, 392.0, 493.88],
-      bass: [98.0, 98.0, 116.54, 146.83, 130.81, 146.83, 174.61, 196.0],
-      arp: [392.0, 587.33, 783.99, 659.25, 587.33, 493.88, 392.0, 587.33]
+      filterHz: 1350, wave: "sine",
+      arp: [587.33, 783.99, 880, 659.25]
     },
     {
-      id: "matrix", name: "مصفوفة ليزر", artist: "Glass Grid 124 BPM",
-      pattern: "pulse", wave: "triangle", swing: 0.0,
+      id: "matrix", name: "مصفوفة ليزر", artist: "Arcade Arp 130 BPM",
       top: "#031f10", mid: "#0a4d28", bot: "#010a05",
       grid: "rgba(74, 222, 128, 0.25)", subGrid: "rgba(74, 222, 128, 0.09)",
       orbA: "rgba(74, 222, 128, 0.32)", orbB: "rgba(34, 211, 238, 0.22)",
-      bpm: 124, filterHz: 1380,
-      pad: [220.0, 293.66, 392.0, 440.0],
-      bass: [73.42, 73.42, 87.31, 98.0, 110.0, 98.0, 87.31, 110.0],
-      arp: [293.66, 440.0, 587.33, 659.25, 587.33, 440.0, 587.33, 440.0]
+      filterHz: 1650, wave: "square",
+      arp: [587.33, 659.25, 783.99, 880]
     },
     {
-      id: "hyper", name: "هايبر راش", artist: "Future Bounce 130 BPM",
-      pattern: "arp", wave: "triangle", swing: 0.1,
+      id: "hyper", name: "هايبر راش", artist: "Hyper Rush 138 BPM",
       top: "#1f0836", mid: "#7c1d6f", bot: "#090212",
       grid: "rgba(56, 189, 248, 0.26)", subGrid: "rgba(244, 114, 182, 0.1)",
       orbA: "rgba(56, 189, 248, 0.35)", orbB: "rgba(250, 204, 21, 0.28)",
-      bpm: 130, filterHz: 1600,
-      pad: [246.94, 329.63, 369.99, 493.88],
-      bass: [123.47, 123.47, 146.83, 164.81, 185.0, 164.81, 146.83, 110.0],
-      arp: [493.88, 659.25, 739.99, 659.25, 587.33, 493.88, 659.25, 739.99]
+      filterHz: 2200, wave: "triangle",
+      arp: [739.99, 880, 987.77, 1174.66]
     }
   ];
 
@@ -352,10 +327,12 @@
     }
   }
 
+  // ===== نظام صوتي وموسيقي مدمج متنوع لكل دور =====
   let audioCtx = null;
   let soundEnabled = true;
   let bgmTimer = 0;
   let bgmStep = 0;
+  let noiseBuffer = null;
 
   function ensureAudio() {
     if (!soundEnabled) return null;
@@ -364,10 +341,16 @@
       if (AC) audioCtx = new AC();
     }
     if (audioCtx && audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+    if (audioCtx && !noiseBuffer) {
+      const len = audioCtx.sampleRate * 0.25;
+      noiseBuffer = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+      const data = noiseBuffer.getChannelData(0);
+      for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+    }
     return audioCtx;
   }
 
-  function playTone({ freq = 440, endFreq = null, duration = 0.14, type = "sine", gain = 0.06, filterHz = null }) {
+  function playTone({ freq = 440, endFreq = null, duration = 0.14, type = "sine", gain = 0.06, filterHz = null, detune = 0 }) {
     const ctxAudio = ensureAudio();
     if (!ctxAudio) return;
     const now = ctxAudio.currentTime;
@@ -375,10 +358,11 @@
     const g = ctxAudio.createGain();
     osc.type = type;
     osc.frequency.setValueAtTime(freq, now);
-    if (endFreq !== null) osc.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), now + duration);
+    if (detune) osc.detune.setValueAtTime(detune, now);
+    if (endFreq !== null) osc.frequency.exponentialRampToValueAtTime(Math.max(32, endFreq), now + duration);
 
     g.gain.setValueAtTime(0.0001, now);
-    g.gain.exponentialRampToValueAtTime(gain, now + 0.02);
+    g.gain.exponentialRampToValueAtTime(gain, now + 0.015);
     g.gain.exponentialRampToValueAtTime(0.0001, now + duration);
 
     if (filterHz) {
@@ -394,6 +378,42 @@
     g.connect(ctxAudio.destination);
     osc.start(now);
     osc.stop(now + duration + 0.03);
+  }
+
+  function playKick(gain = 0.075, pitch = 135) {
+    const ctxAudio = ensureAudio();
+    if (!ctxAudio) return;
+    const now = ctxAudio.currentTime;
+    const osc = ctxAudio.createOscillator();
+    const g = ctxAudio.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(pitch, now);
+    osc.frequency.exponentialRampToValueAtTime(38, now + 0.13);
+    g.gain.setValueAtTime(gain, now);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.16);
+    osc.connect(g);
+    g.connect(ctxAudio.destination);
+    osc.start(now);
+    osc.stop(now + 0.18);
+  }
+
+  function playHat(gain = 0.018, hpHz = 6500, dur = 0.045) {
+    const ctxAudio = ensureAudio();
+    if (!ctxAudio || !noiseBuffer) return;
+    const now = ctxAudio.currentTime;
+    const src = ctxAudio.createBufferSource();
+    src.buffer = noiseBuffer;
+    const hp = ctxAudio.createBiquadFilter();
+    hp.type = "highpass";
+    hp.frequency.setValueAtTime(hpHz, now);
+    const g = ctxAudio.createGain();
+    g.gain.setValueAtTime(gain, now);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+    src.connect(hp);
+    hp.connect(g);
+    g.connect(ctxAudio.destination);
+    src.start(now);
+    src.stop(now + dur + 0.02);
   }
 
   const sfx = {
@@ -412,14 +432,73 @@
       setTimeout(() => playTone({ freq: 783.99, duration: 0.18, type: "sine", gain: 0.075 }), 110);
     },
     themePreview: (t) => {
-      const notes = t.pad || [440, 554.37, 659.25];
-      notes.slice(0, 3).forEach((f, i) => {
-        setTimeout(() => playTone({ freq: f, duration: 0.24, type: "sine", gain: 0.032, filterHz: t.filterHz || 1300 }), i * 70);
+      const notes = t.arp || [440, 554.37, 659.25];
+      notes.slice(0, 4).forEach((f, i) => {
+        setTimeout(() => playTone({ freq: f, duration: 0.18, type: t.wave || "triangle", gain: 0.045, filterHz: t.filterHz || 1500 }), i * 85);
       });
     },
     gameOver: () => {
       playTone({ freq: 349.23, endFreq: 261.63, duration: 0.18, type: "triangle", gain: 0.075, filterHz: 900 });
       setTimeout(() => playTone({ freq: 261.63, endFreq: 174.61, duration: 0.26, type: "sine", gain: 0.08, filterHz: 700 }), 140);
+    }
+  };
+
+  const FLOOR_TRACKS = {
+    ocean: {
+      bpm: 118, drum: "four", wave: "triangle", filter: 1650,
+      kick: [1,0,0,0, 1,0,0,0, 1,0,0,0, 1,0,0,1],
+      hat:  [0,0,1,0, 0,0,1,0, 0,0,1,0, 0,0,1,0],
+      bass: [110,0,110,130.81, 146.83,0,110,0, 98,0,98,130.81, 146.83,164.81,146.83,0],
+      lead: [440,0,523.25,659.25, 587.33,0,523.25,0, 392,0,493.88,587.33, 659.25,587.33,523.25,0]
+    },
+    cyber: {
+      bpm: 128, drum: "electro", wave: "sawtooth", filter: 1900,
+      kick: [1,0,0,1, 0,0,1,0, 1,0,0,1, 0,1,0,0],
+      hat:  [1,1,1,1, 1,1,1,1, 1,1,1,1, 1,1,1,1],
+      bass: [92.5,92.5,110,92.5, 123.47,123.47,138.59,123.47, 92.5,92.5,146.83,123.47, 110,92.5,82.41,0],
+      lead: [739.99,0,659.25,554.37, 493.88,554.37,739.99,0, 880,0,739.99,659.25, 554.37,0,493.88,0]
+    },
+    emerald: {
+      bpm: 104, drum: "lofi", wave: "sine", filter: 1200,
+      kick: [1,0,0,0, 0,0,1,0, 0,0,1,0, 0,0,0,0],
+      hat:  [0,1,0,1, 0,1,0,1, 0,1,0,1, 0,1,0,1],
+      bass: [130.81,0,0,164.81, 196,0,0,174.61, 146.83,0,0,174.61, 220,0,196,0],
+      lead: [523.25,0,0,659.25, 783.99,0,659.25,587.33, 523.25,0,493.88,0, 440,0,523.25,0]
+    },
+    crimson: {
+      bpm: 134, drum: "four", wave: "sawtooth", filter: 2100,
+      kick: [1,0,0,0, 1,0,0,1, 1,0,0,0, 1,0,1,0],
+      hat:  [0,0,1,1, 0,0,1,1, 0,0,1,1, 0,0,1,1],
+      bass: [82.41,82.41,0,98, 110,110,0,123.47, 130.81,130.81,0,110, 98,82.41,73.42,0],
+      lead: [659.25,0,587.33,659.25, 783.99,0,739.99,659.25, 587.33,0,523.25,587.33, 493.88,0,440,0]
+    },
+    solar: {
+      bpm: 114, drum: "lofi", wave: "triangle", filter: 1450,
+      kick: [1,0,0,0, 0,0,1,0, 1,0,0,0, 0,1,0,0],
+      hat:  [0,0,1,0, 0,1,1,0, 0,0,1,0, 0,1,0,1],
+      bass: [116.54,0,130.81,0, 155.56,0,174.61,0, 196,0,174.61,155.56, 130.81,0,116.54,0],
+      lead: [466.16,0,587.33,698.46, 783.99,0,698.46,587.33, 523.25,0,587.33,698.46, 587.33,0,466.16,0]
+    },
+    galaxy: {
+      bpm: 112, drum: "electro", wave: "sine", filter: 1350,
+      kick: [1,0,0,0, 0,0,0,1, 1,0,0,0, 0,0,1,0],
+      hat:  [0,0,0,1, 0,0,0,1, 0,0,0,1, 0,0,1,1],
+      bass: [98,0,0,116.54, 146.83,0,0,130.81, 146.83,0,0,174.61, 196,0,174.61,0],
+      lead: [587.33,0,783.99,0, 880,0,783.99,659.25, 587.33,0,493.88,587.33, 659.25,0,783.99,0]
+    },
+    matrix: {
+      bpm: 130, drum: "electro", wave: "square", filter: 1650,
+      kick: [1,0,1,0, 1,0,0,1, 1,0,1,0, 0,1,1,0],
+      hat:  [1,0,1,0, 1,0,1,0, 1,0,1,0, 1,0,1,0],
+      bass: [73.42,87.31,98,87.31, 110,98,87.31,73.42, 73.42,110,130.81,110, 98,87.31,73.42,0],
+      lead: [587.33,659.25,587.33,440, 587.33,783.99,659.25,587.33, 440,587.33,659.25,880, 783.99,659.25,587.33,0]
+    },
+    hyper: {
+      bpm: 138, drum: "four", wave: "triangle", filter: 2200,
+      kick: [1,0,0,0, 1,0,0,0, 1,0,0,0, 1,0,1,1],
+      hat:  [0,1,1,1, 0,1,1,1, 0,1,1,1, 0,1,1,1],
+      bass: [123.47,0,146.83,164.81, 185,0,164.81,146.83, 196,0,185,164.81, 146.83,123.47,110,0],
+      lead: [739.99,880,987.77,880, 739.99,659.25,739.99,880, 987.77,1174.66,987.77,880, 739.99,659.25,587.33,0]
     }
   };
 
@@ -431,48 +510,45 @@
   function tickSynthBgm(dt) {
     if (!soundEnabled || !running || paused || isLocalMusicPlaying()) return;
     const theme = getTheme();
-    const baseStepSec = 60 / (theme.bpm || 116) / 2;
-    const swingOffset = (bgmStep % 2 === 1 ? 1 : -1) * (theme.swing || 0) * baseStepSec;
-    const stepSec = Math.max(0.08, baseStepSec + swingOffset);
+    const track = FLOOR_TRACKS[theme.id] || FLOOR_TRACKS.ocean;
+    const stepSec = 60 / track.bpm / 4;
 
     bgmTimer += dt;
     if (bgmTimer < stepSec) return;
     bgmTimer -= stepSec;
 
-    const ctxAudio = ensureAudio();
-    if (!ctxAudio) return;
+    if (!ensureAudio()) return;
 
-    const floorShift = 1 + ((floor - 1) % 3) * 0.03;
-    const idx = bgmStep % theme.arp.length;
-    const bassFreq = theme.bass[idx % theme.bass.length] * floorShift;
-    const arpFreq = theme.arp[idx] * floorShift;
-    const pattern = theme.pattern || "chill";
-    const arpWave = theme.wave || "triangle";
+    const i = bgmStep % 16;
+    const octaveShift = 1 + ((floor - 1) % 3) * 0.05;
 
-    if (idx % 4 === 0 && Array.isArray(theme.pad)) {
-      const chordNote = theme.pad[(Math.floor(bgmStep / 4)) % theme.pad.length] * floorShift;
-      playTone({ freq: chordNote, duration: stepSec * 4.2, type: "sine", gain: 0.015, filterHz: theme.filterHz || 1200 });
-    }
+    if (track.kick[i]) playKick(track.drum === "four" ? 0.08 : 0.065, track.drum === "electro" ? 160 : 130);
+    if (track.hat[i]) playHat(track.drum === "lofi" ? 0.014 : 0.022, track.drum === "lofi" ? 5200 : 7500, 0.04);
 
-    const playBass =
-      pattern === "pulse" ? true :
-      pattern === "arp" ? (idx % 4 === 0 || idx % 4 === 2) :
-      (idx % 2 === 0);
-
-    if (playBass) {
+    const bassFreq = track.bass[i];
+    if (bassFreq) {
       playTone({
-        freq: bassFreq,
-        endFreq: bassFreq * 0.97,
-        duration: stepSec * (pattern === "pulse" ? 0.9 : 1.7),
-        type: "sine",
-        gain: pattern === "pulse" ? 0.038 : 0.03,
-        filterHz: 540
+        freq: bassFreq * octaveShift,
+        endFreq: bassFreq * octaveShift * 0.96,
+        duration: stepSec * 1.4,
+        type: "triangle",
+        gain: 0.048,
+        filterHz: 620
       });
     }
 
-    const arpGain = pattern === "arp" ? 0.023 : 0.016;
-    const arpDur = pattern === "arp" ? stepSec * 0.55 : stepSec * 0.85;
-    playTone({ freq: arpFreq, duration: arpDur, type: arpWave, gain: arpGain, filterHz: theme.filterHz || 1300 });
+    const leadFreq = track.lead[i];
+    if (leadFreq) {
+      playTone({
+        freq: leadFreq * octaveShift,
+        duration: stepSec * 1.15,
+        type: track.wave,
+        gain: track.wave === "sawtooth" ? 0.024 : 0.036,
+        filterHz: track.filter,
+        detune: track.wave === "sawtooth" ? -6 : 0
+      });
+    }
+
     bgmStep += 1;
   }
 
