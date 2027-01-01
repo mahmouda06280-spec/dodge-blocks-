@@ -98,6 +98,7 @@
     }
 
     #sound-btn,
+    #pause-btn,
     .music-btn {
       border: 1px solid rgba(125, 211, 252, 0.35);
       background: rgba(56, 189, 248, 0.18);
@@ -112,6 +113,7 @@
     }
 
     #sound-btn:active,
+    #pause-btn:active,
     .music-btn:active {
       transform: scale(0.96);
     }
@@ -205,7 +207,7 @@
     #overlay {
       position: fixed;
       inset: 0;
-      background: rgba(4, 8, 20, 0.9);
+      background: rgba(4, 8, 20, 0.92);
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -235,6 +237,53 @@
       line-height: 1.65;
     }
 
+    .wallet {
+      font-size: 15px;
+      font-weight: 800;
+      color: #fde047;
+    }
+
+    .shop-panel {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      max-width: 500px;
+    }
+
+    .shop-item {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      min-width: 96px;
+      padding: 9px 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(125, 211, 252, 0.3);
+      background: rgba(15, 23, 42, 0.92);
+      color: #f8fafc;
+      font-weight: 700;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .shop-item.active {
+      border-color: #38bdf8;
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.35);
+    }
+
+    .shop-item small {
+      color: #bae6fd;
+      font-size: 11px;
+    }
+
+    .skin-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 999px;
+      display: inline-block;
+    }
+
     #start-btn {
       padding: 14px 36px;
       font-size: 18px;
@@ -244,6 +293,26 @@
       background: linear-gradient(90deg, #22c55e, #06b6d4);
       color: #04131c;
       cursor: pointer;
+    }
+
+    .overlay-actions {
+      display: flex;
+      gap: 10px;
+    }
+
+    #resume-btn,
+    #home-btn {
+      padding: 11px 22px;
+      border-radius: 12px;
+      border: 1px solid rgba(125, 211, 252, 0.35);
+      background: rgba(30, 41, 59, 0.95);
+      color: #f8fafc;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .hidden {
+      display: none !important;
     }
 
     @media (max-width: 720px) {
@@ -271,9 +340,9 @@
 
       .hud-group:last-child {
         display: grid;
-        grid-template-columns: auto 1fr auto;
+        grid-template-columns: auto 1fr auto auto;
         align-items: center;
-        gap: 6px;
+        gap: 5px;
         width: 100%;
       }
 
@@ -283,13 +352,13 @@
       }
 
       .energy-bar {
-        width: 42px;
+        width: 38px;
         height: 7px;
       }
 
       .music-bar {
         justify-content: center;
-        gap: 5px;
+        gap: 4px;
       }
 
       #track-name {
@@ -297,8 +366,9 @@
       }
 
       #sound-btn,
+      #pause-btn,
       .music-btn {
-        padding: 5px 8px;
+        padding: 5px 7px;
         font-size: 11px;
         border-radius: 8px;
       }
@@ -352,7 +422,8 @@
           <button id="music-next" class="music-btn" type="button">⏭</button>
           <span id="track-name">لا توجد أغنية</span>
         </div>
-        <button id="sound-btn" type="button">🔊</button>
+        <button id="pause-btn" type="button" aria-label="إيقاف مؤقت">⏸</button>
+        <button id="sound-btn" type="button" aria-label="الصوت">🔊</button>
       </div>
     </div>
 
@@ -369,7 +440,13 @@
   <div id="overlay">
     <h1 id="overlay-title">DodgeBlocks</h1>
     <p id="overlay-msg">تفادى أشعة الليزر والكتل. كل 1000 نقطة دور جديد — ومن الدور الثاني السرعة بتنفجر!</p>
+    <div class="wallet">🪙 العملات: <span id="coins-count">0</span></div>
+    <div id="shop-panel" class="shop-panel"></div>
     <button id="start-btn" type="button">ابدأ اللعب</button>
+    <div class="overlay-actions">
+      <button id="resume-btn" class="hidden" type="button">استئناف</button>
+      <button id="home-btn" class="hidden" type="button">القائمة</button>
+    </div>
   </div>
 
   <script src="./game.js"></script>
