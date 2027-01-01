@@ -163,7 +163,7 @@
       display: none;
     }
 
-    /* لافتة GAME OVER سينمائية داخل الساحة */
+    /* لافتة GAME OVER سريعة ومطابقة للشكل المطلوب */
     #gameover-banner {
       position: fixed;
       inset: 0;
@@ -172,46 +172,47 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 10px;
+      gap: 12px;
       pointer-events: none;
-      background: radial-gradient(circle at 50% 50%, rgba(244, 63, 94, 0.24), rgba(5, 7, 18, 0.72) 70%);
-      backdrop-filter: blur(4px);
-      animation: goFadeIn 0.28s ease-out;
+      background: radial-gradient(circle at 50% 50%, rgba(15, 23, 42, 0.45), rgba(5, 7, 18, 0.78) 75%);
+      backdrop-filter: blur(7px);
+      animation: goPopIn 0.18s cubic-bezier(0.2, 0.9, 0.3, 1.1);
     }
 
     .go-glitch {
       font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif;
-      font-size: clamp(44px, 12vw, 84px);
+      font-size: clamp(46px, 12vw, 88px);
       font-weight: 950;
-      letter-spacing: 6px;
-      color: #fff;
+      letter-spacing: 5px;
+      color: #f8fafc;
       text-transform: uppercase;
       text-shadow:
-        0 0 18px rgba(244, 63, 94, 0.95),
-        0 0 42px rgba(56, 189, 248, 0.65),
-        4px 0 0 rgba(34, 211, 238, 0.8),
-        -4px 0 0 rgba(251, 113, 133, 0.85);
-      animation: goPulse 0.9s ease-in-out infinite;
+        0 0 24px rgba(56, 189, 248, 0.75),
+        0 0 42px rgba(244, 63, 94, 0.55),
+        3px 0 0 rgba(251, 113, 133, 0.75),
+        -3px 0 0 rgba(56, 189, 248, 0.75);
+      animation: goPulse 0.45s ease-in-out infinite;
     }
 
     .go-sub {
       padding: 6px 16px;
       border-radius: 999px;
-      background: rgba(15, 23, 42, 0.88);
-      border: 1px solid rgba(251, 113, 133, 0.55);
-      color: #fecdd3;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(148, 163, 184, 0.45);
+      color: #f8fafc;
       font-size: 13px;
       font-weight: 800;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
     }
 
-    @keyframes goFadeIn {
-      from { opacity: 0; transform: scale(0.86); }
+    @keyframes goPopIn {
+      from { opacity: 0; transform: scale(0.9); }
       to { opacity: 1; transform: scale(1); }
     }
 
     @keyframes goPulse {
-      0%, 100% { transform: translateY(0) scale(1); }
-      50% { transform: translateY(-4px) scale(1.03); }
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.03); }
     }
 
     /* شاشة الافتتاح والتحميل */
@@ -542,7 +543,7 @@
 
     <div id="gameover-banner" class="hidden" aria-hidden="true">
       <div class="go-glitch">GAME OVER</div>
-      <div id="go-stats" class="go-sub">الدور 1 • 0 نقطة</div>
+      <div id="go-stats" class="go-sub">الدور 1 • نقطة 0 • 🪙 0</div>
     </div>
   </div>
 
@@ -575,7 +576,7 @@
     <div class="menu-hero">
       <div class="brand-tag">GRID EDITION</div>
       <h2 id="menu-title">DodgeBlocks</h2>
-      <p id="menu-msg">8 ثيمات بموسيقى مدمجة + أغانيك المحلية — اسحب للتحرك ولمسة مزدوجة أو ⚡ لليزر.</p>
+      <p id="menu-msg">8 ألحان مدمجة ناعمة + أغانيك المحلية — اسحب للتحرك ولمسة مزدوجة أو ⚡ لليزر.</p>
     </div>
 
     <div class="menu-card">
@@ -622,12 +623,10 @@
       fabLaser.addEventListener("pointercancel", release);
     }
 
-    // ربط زر الصوت في القائمة الرئيسية بنفس زر الـ HUD
     const menuSoundBtn = document.getElementById("menu-sound-btn");
     const hudSoundBtn = document.getElementById("sound-btn");
     menuSoundBtn?.addEventListener("click", () => hudSoundBtn?.click());
 
-    // مشغل أغاني محلي من الجهاز
     const audioInput = document.getElementById("local-audio");
     const musicToggle = document.getElementById("music-toggle");
     const musicNext = document.getElementById("music-next");
