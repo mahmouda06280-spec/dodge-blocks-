@@ -47,79 +47,87 @@
     { id: "hell", name: "جحيم", desc: "سرعة 1.75x", mult: 1.75 }
   ];
 
-  // 8 ثيمات + مقطوعات موسيقية مدمجة (Web Audio Sequencer)
+  // 8 ثيمات + ألحان مدمجة ناعمة ومتنوعة (Pad + Bass + Pluck عبر Low-Pass Filter)
   const FLOOR_THEMES = [
     {
-      id: "ocean", name: "محيط نيون", artist: "Synth Wave 124 BPM",
+      id: "ocean", name: "محيط نيون", artist: "Chill Synth 116 BPM",
       top: "#071730", mid: "#133668", bot: "#040814",
       grid: "rgba(56, 189, 248, 0.24)", subGrid: "rgba(56, 189, 248, 0.08)",
       orbA: "rgba(34, 211, 238, 0.34)", orbB: "rgba(167, 139, 250, 0.26)",
-      bpm: 124, wave: "sawtooth",
+      bpm: 116, filterHz: 1350,
+      pad: [220, 261.63, 329.63, 392.0],
       bass: [110, 110, 130.81, 146.83, 110, 110, 164.81, 146.83],
-      arp: [440, 523.25, 659.25, 783.99, 659.25, 523.25, 587.33, 880]
+      arp: [440, 523.25, 659.25, 523.25, 587.33, 659.25, 783.99, 659.25]
     },
     {
-      id: "cyber", name: "سايبربانك", artist: "Neon Pulse 132 BPM",
+      id: "cyber", name: "سايبربانك", artist: "Midnight Wave 122 BPM",
       top: "#240844", mid: "#52177e", bot: "#090414",
       grid: "rgba(244, 114, 182, 0.24)", subGrid: "rgba(244, 114, 182, 0.08)",
       orbA: "rgba(251, 113, 133, 0.34)", orbB: "rgba(56, 189, 248, 0.26)",
-      bpm: 132, wave: "square",
+      bpm: 122, filterHz: 1500,
+      pad: [246.94, 293.66, 369.99, 493.88],
       bass: [92.5, 92.5, 110, 123.47, 92.5, 138.59, 146.83, 123.47],
-      arp: [369.99, 493.88, 554.37, 739.99, 659.25, 554.37, 493.88, 987.77]
+      arp: [369.99, 493.88, 554.37, 739.99, 659.25, 554.37, 493.88, 369.99]
     },
     {
-      id: "emerald", name: "زمردي", artist: "Aurora Beat 118 BPM",
+      id: "emerald", name: "زمردي", artist: "Lo-Fi Horizon 108 BPM",
       top: "#04332b", mid: "#0d6e66", bot: "#020e12",
       grid: "rgba(52, 211, 153, 0.24)", subGrid: "rgba(52, 211, 153, 0.08)",
       orbA: "rgba(250, 204, 21, 0.28)", orbB: "rgba(34, 211, 238, 0.26)",
-      bpm: 118, wave: "triangle",
+      bpm: 108, filterHz: 1150,
+      pad: [261.63, 329.63, 392.0, 493.88],
       bass: [130.81, 130.81, 164.81, 196.0, 146.83, 146.83, 174.61, 220.0],
-      arp: [523.25, 659.25, 783.99, 1046.5, 880.0, 783.99, 659.25, 587.33]
+      arp: [523.25, 659.25, 783.99, 659.25, 587.33, 493.88, 523.25, 392.0]
     },
     {
-      id: "crimson", name: "قرمزي", artist: "Overdrive 140 BPM",
+      id: "crimson", name: "قرمزي", artist: "Velvet Drive 126 BPM",
       top: "#3d0415", mid: "#8f1034", bot: "#0e0308",
       grid: "rgba(251, 191, 36, 0.24)", subGrid: "rgba(251, 191, 36, 0.08)",
       orbA: "rgba(244, 114, 182, 0.35)", orbB: "rgba(251, 146, 60, 0.28)",
-      bpm: 140, wave: "sawtooth",
+      bpm: 126, filterHz: 1420,
+      pad: [220.0, 261.63, 329.63, 440.0],
       bass: [82.41, 82.41, 98.0, 110.0, 123.47, 110.0, 98.0, 73.42],
-      arp: [329.63, 440.0, 493.88, 659.25, 587.33, 493.88, 440.0, 783.99]
+      arp: [329.63, 440.0, 493.88, 659.25, 587.33, 493.88, 440.0, 329.63]
     },
     {
-      id: "solar", name: "شمس الصحراء", artist: "Mirage Groove 122 BPM",
+      id: "solar", name: "شمس الصحراء", artist: "Amber Lounge 112 BPM",
       top: "#3b1706", mid: "#8a3b12", bot: "#120703",
       grid: "rgba(251, 146, 60, 0.25)", subGrid: "rgba(251, 146, 60, 0.08)",
       orbA: "rgba(250, 204, 21, 0.34)", orbB: "rgba(244, 63, 94, 0.25)",
-      bpm: 122, wave: "triangle",
+      bpm: 112, filterHz: 1200,
+      pad: [233.08, 293.66, 349.23, 466.16],
       bass: [116.54, 116.54, 130.81, 155.56, 174.61, 155.56, 130.81, 103.83],
-      arp: [466.16, 587.33, 698.46, 932.33, 783.99, 698.46, 587.33, 523.25]
+      arp: [466.16, 587.33, 698.46, 587.33, 523.25, 466.16, 587.33, 392.0]
     },
     {
-      id: "galaxy", name: "مجرة بنفسجية", artist: "Cosmos Arp 128 BPM",
+      id: "galaxy", name: "مجرة بنفسجية", artist: "Starlight Pad 114 BPM",
       top: "#14082e", mid: "#31166b", bot: "#06030f",
       grid: "rgba(167, 139, 250, 0.26)", subGrid: "rgba(167, 139, 250, 0.09)",
       orbA: "rgba(192, 132, 252, 0.36)", orbB: "rgba(45, 212, 191, 0.25)",
-      bpm: 128, wave: "sine",
+      bpm: 114, filterHz: 1100,
+      pad: [196.0, 293.66, 392.0, 493.88],
       bass: [98.0, 98.0, 116.54, 146.83, 130.81, 146.83, 174.61, 196.0],
-      arp: [392.0, 587.33, 783.99, 987.77, 880.0, 783.99, 659.25, 587.33]
+      arp: [392.0, 587.33, 783.99, 659.25, 587.33, 493.88, 392.0, 587.33]
     },
     {
-      id: "matrix", name: "مصفوفة ليزر", artist: "Cyber Grid 136 BPM",
+      id: "matrix", name: "مصفوفة ليزر", artist: "Glass Grid 124 BPM",
       top: "#031f10", mid: "#0a4d28", bot: "#010a05",
       grid: "rgba(74, 222, 128, 0.25)", subGrid: "rgba(74, 222, 128, 0.09)",
       orbA: "rgba(74, 222, 128, 0.32)", orbB: "rgba(34, 211, 238, 0.22)",
-      bpm: 136, wave: "square",
+      bpm: 124, filterHz: 1380,
+      pad: [220.0, 293.66, 392.0, 440.0],
       bass: [73.42, 73.42, 87.31, 98.0, 110.0, 98.0, 87.31, 110.0],
-      arp: [293.66, 440.0, 587.33, 783.99, 659.25, 587.33, 440.0, 880.0]
+      arp: [293.66, 440.0, 587.33, 659.25, 587.33, 440.0, 587.33, 440.0]
     },
     {
-      id: "hyper", name: "هايبر راش", artist: "Turbo Rush 148 BPM",
+      id: "hyper", name: "هايبر راش", artist: "Future Bounce 130 BPM",
       top: "#1f0836", mid: "#7c1d6f", bot: "#090212",
       grid: "rgba(56, 189, 248, 0.26)", subGrid: "rgba(244, 114, 182, 0.1)",
       orbA: "rgba(56, 189, 248, 0.35)", orbB: "rgba(250, 204, 21, 0.28)",
-      bpm: 148, wave: "sawtooth",
+      bpm: 130, filterHz: 1600,
+      pad: [246.94, 329.63, 369.99, 493.88],
       bass: [123.47, 123.47, 146.83, 164.81, 185.0, 164.81, 146.83, 110.0],
-      arp: [493.88, 659.25, 739.99, 987.77, 880.0, 739.99, 659.25, 1174.66]
+      arp: [493.88, 659.25, 739.99, 659.25, 587.33, 493.88, 659.25, 739.99]
     }
   ];
 
@@ -248,7 +256,7 @@
     }
   }
 
-  // ===== الصوت والموسيقى المدمجة =====
+  // ===== الصوت والموسيقى المدمجة الناعمة =====
   let audioCtx = null;
   let soundEnabled = true;
   let bgmTimer = 0;
@@ -264,7 +272,7 @@
     return audioCtx;
   }
 
-  function playTone({ freq = 440, endFreq = null, duration = 0.12, type = "sine", gain = 0.07 }) {
+  function playTone({ freq = 440, endFreq = null, duration = 0.14, type = "sine", gain = 0.06, filterHz = null }) {
     const ctxAudio = ensureAudio();
     if (!ctxAudio) return;
     const now = ctxAudio.currentTime;
@@ -273,38 +281,50 @@
     osc.type = type;
     osc.frequency.setValueAtTime(freq, now);
     if (endFreq !== null) osc.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), now + duration);
+
     g.gain.setValueAtTime(0.0001, now);
-    g.gain.exponentialRampToValueAtTime(gain, now + 0.015);
+    g.gain.exponentialRampToValueAtTime(gain, now + 0.02);
     g.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-    osc.connect(g);
+
+    if (filterHz) {
+      const filter = ctxAudio.createBiquadFilter();
+      filter.type = "lowpass";
+      filter.frequency.setValueAtTime(filterHz, now);
+      osc.connect(filter);
+      filter.connect(g);
+    } else {
+      osc.connect(g);
+    }
+
     g.connect(ctxAudio.destination);
     osc.start(now);
-    osc.stop(now + duration + 0.02);
+    osc.stop(now + duration + 0.03);
   }
 
   const sfx = {
-    laserWarn: () => playTone({ freq: 820, endFreq: 1120, duration: 0.13, type: "sawtooth", gain: 0.04 }),
-    laserFire: () => playTone({ freq: 520, endFreq: 150, duration: 0.2, type: "square", gain: 0.05 }),
-    playerShot: () => playTone({ freq: 980, endFreq: 260, duration: 0.18, type: "sawtooth", gain: 0.055 }),
-    hit: () => playTone({ freq: 190, endFreq: 55, duration: 0.28, type: "sawtooth", gain: 0.11 }),
-    shieldBreak: () => playTone({ freq: 340, endFreq: 120, duration: 0.22, type: "triangle", gain: 0.09 }),
-    coin: () => playTone({ freq: 1046.5, endFreq: 1318.5, duration: 0.09, type: "triangle", gain: 0.075 }),
+    laserWarn: () => playTone({ freq: 740, endFreq: 980, duration: 0.12, type: "triangle", gain: 0.035 }),
+    laserFire: () => playTone({ freq: 440, endFreq: 140, duration: 0.18, type: "triangle", gain: 0.045, filterHz: 1400 }),
+    playerShot: () => playTone({ freq: 880, endFreq: 240, duration: 0.16, type: "sine", gain: 0.05 }),
+    hit: () => playTone({ freq: 170, endFreq: 55, duration: 0.24, type: "triangle", gain: 0.09, filterHz: 600 }),
+    shieldBreak: () => playTone({ freq: 340, endFreq: 120, duration: 0.2, type: "sine", gain: 0.08 }),
+    coin: () => playTone({ freq: 1046.5, endFreq: 1318.5, duration: 0.09, type: "sine", gain: 0.07 }),
     powerup: () => {
-      playTone({ freq: 587.33, duration: 0.09, type: "sine", gain: 0.08 });
-      setTimeout(() => playTone({ freq: 880, duration: 0.14, type: "sine", gain: 0.08 }), 75);
+      playTone({ freq: 587.33, duration: 0.09, type: "sine", gain: 0.075 });
+      setTimeout(() => playTone({ freq: 880, duration: 0.14, type: "sine", gain: 0.075 }), 75);
     },
     levelUp: () => {
-      playTone({ freq: 523.25, duration: 0.12, type: "triangle", gain: 0.08 });
-      setTimeout(() => playTone({ freq: 783.99, duration: 0.18, type: "triangle", gain: 0.08 }), 110);
+      playTone({ freq: 523.25, duration: 0.12, type: "sine", gain: 0.075 });
+      setTimeout(() => playTone({ freq: 783.99, duration: 0.18, type: "sine", gain: 0.075 }), 110);
     },
     themePreview: (t) => {
-      const f = t.arp[0] || 440;
-      playTone({ freq: f, endFreq: f * 1.25, duration: 0.14, type: t.wave || "triangle", gain: 0.05 });
+      const notes = t.pad || [440, 554.37, 659.25];
+      notes.slice(0, 3).forEach((f, i) => {
+        setTimeout(() => playTone({ freq: f, duration: 0.24, type: "sine", gain: 0.032, filterHz: t.filterHz || 1300 }), i * 70);
+      });
     },
     gameOver: () => {
-      playTone({ freq: 392, endFreq: 293.66, duration: 0.22, type: "sawtooth", gain: 0.09 });
-      setTimeout(() => playTone({ freq: 293.66, endFreq: 196, duration: 0.28, type: "sawtooth", gain: 0.09 }), 180);
-      setTimeout(() => playTone({ freq: 196, endFreq: 98, duration: 0.45, type: "triangle", gain: 0.1 }), 380);
+      playTone({ freq: 349.23, endFreq: 261.63, duration: 0.18, type: "triangle", gain: 0.075, filterHz: 900 });
+      setTimeout(() => playTone({ freq: 261.63, endFreq: 174.61, duration: 0.26, type: "sine", gain: 0.08, filterHz: 700 }), 140);
     }
   };
 
@@ -316,7 +336,7 @@
   function tickSynthBgm(dt) {
     if (!soundEnabled || !running || paused || isLocalMusicPlaying()) return;
     const theme = getTheme();
-    const stepSec = 60 / (theme.bpm || 126) / 2;
+    const stepSec = 60 / (theme.bpm || 116) / 2;
     bgmTimer += dt;
     if (bgmTimer < stepSec) return;
     bgmTimer -= stepSec;
@@ -328,10 +348,17 @@
     const bassFreq = theme.bass[idx % theme.bass.length];
     const arpFreq = theme.arp[idx];
 
-    if (idx % 2 === 0) {
-      playTone({ freq: bassFreq, endFreq: bassFreq * 0.96, duration: stepSec * 1.6, type: "triangle", gain: 0.032 });
+    // Pad هادئ كل 4 خطوات
+    if (idx % 4 === 0 && Array.isArray(theme.pad)) {
+      const chordNote = theme.pad[(Math.floor(bgmStep / 4)) % theme.pad.length];
+      playTone({ freq: chordNote, duration: stepSec * 4.2, type: "sine", gain: 0.014, filterHz: theme.filterHz || 1200 });
     }
-    playTone({ freq: arpFreq, duration: stepSec * 0.72, type: theme.wave || "sine", gain: 0.017 });
+    // Bass دافئ كل خطوتين
+    if (idx % 2 === 0) {
+      playTone({ freq: bassFreq, endFreq: bassFreq * 0.98, duration: stepSec * 1.8, type: "sine", gain: 0.032, filterHz: 520 });
+    }
+    // Pluck ناعم مفلتر
+    playTone({ freq: arpFreq, duration: stepSec * 0.85, type: "triangle", gain: 0.016, filterHz: theme.filterHz || 1300 });
     bgmStep += 1;
   }
 
@@ -532,11 +559,11 @@
     } else if (mode === "gameover") {
       menuTitle.textContent = "GAME OVER";
       menuMsg.textContent = `الدور ${floor} — الإجمالي: ${Math.floor(totalScore)} — عملات: +${runCoins} — أعلى Combo: ${maxCombo}`;
-      playBtn.textContent = "إعادة اللعب";
+      playBtn.textContent = "ابدأ من جديد";
       resumeBtn.classList.add("hidden"); homeBtn.classList.remove("hidden");
     } else {
       menuTitle.textContent = "DodgeBlocks";
-      menuMsg.textContent = "8 ثيمات بموسيقى مدمجة + أغانيك المحلية — اسحب للتحرك ولمسة مزدوجة أو ⚡ لليزر.";
+      menuMsg.textContent = "8 ألحان مدمجة ناعمة + أغانيك المحلية — اسحب للتحرك ولمسة مزدوجة أو ⚡ لليزر.";
       playBtn.textContent = "ابدأ اللعب";
       resumeBtn.classList.add("hidden"); homeBtn.classList.add("hidden");
     }
@@ -568,16 +595,17 @@
     if (finalScore > bestScore) { bestScore = finalScore; localStorage.setItem(BEST_KEY, String(bestScore)); }
     saveProgression(); syncHud();
     sfx.gameOver();
-    spawnParticles(player.x, player.y, "#fb7185", 28);
+    spawnParticles(player.x, player.y, "#fb7185", 24);
     draw();
 
     if (goBanner && goStatsEl) {
-      goStatsEl.textContent = `الدور ${floor} • ${finalScore} نقطة • +${runCoins} 🪙`;
+      goStatsEl.textContent = `الدور ${floor} • نقطة ${finalScore} • 🪙 +${runCoins}`;
       goBanner.classList.remove("hidden");
     }
+    // رجوع سريع للقائمة عشان تبدأ فوراً
     gameOverTimeout = setTimeout(() => {
       openMenu("gameover");
-    }, 1150);
+    }, 650);
   }
 
   function damagePlayer(x, y) {
@@ -875,4 +903,4 @@
   }
 
   resizeCanvas(); syncHud(); draw(); openMenu("home"); runIntroSplash();
-})();
+})(); 
